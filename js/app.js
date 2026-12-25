@@ -327,6 +327,7 @@
       runtime.weakestCatKey = null;
       runtime.activeWordIds.clear();
       runtime.savedWordsById.clear();
+      runtime.sessionWordCounts.clear();
       runtime.prefetchedQ = null;
       invalidateMetricsCache();
       for (const slot of virtualPool) slot.renderedKey = '';

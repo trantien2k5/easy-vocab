@@ -76,6 +76,10 @@
       lapses: 0,       // Số lần quên lại sau khi đã đạt Lv.2+
       streak: 0,       // Số lần đúng liên tiếp của cụm từ này
       level: 0,        // Mức thuộc = số lần đúng liên tiếp (0..5; 5 = Thành thạo, sai đặt lại về 0)
+      recCorrect: 0,   // Số lần đúng dạng Nhận diện (en2vi / cloze)
+      recWrong: 0,     // Số lần sai dạng Nhận diện
+      actCorrect: 0,   // Số lần đúng dạng Nhớ chủ động (vi2en)
+      actWrong: 0,     // Số lần sai dạng Nhớ chủ động
       lastTurn: -1,
       nextDueTurn: 0,
       ease: 2.0,       // Hệ số dễ cá nhân (1.3 .. 3.0)
@@ -156,6 +160,7 @@
     hintShown: false,
     activeWordIds: new Set(),
     savedWordsById: new Map(),
+    sessionWordCounts: new Map(), // Số lần xuất hiện trong phiên hiện tại (yếu tố #7)
     allLoading: false,
     dirtyTabs: { home: true, list: true, progress: true },
     recentOutcomes: [],

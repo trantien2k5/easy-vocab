@@ -1,7 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   TOEIC 1400 — Turn-Based 5-Level Adaptive Spaced Repetition Scheduler
+   TOEIC 1400 — Turn-Based 9-Factor Weighted Random Spaced Repetition Scheduler
    - 100% theo LƯỢT HỌC (không dùng đồng hồ / ngày giờ).
-   - Đúng 5 lần liên tiếp = Thành thạo (Cấp 5), trả lời sai đặt lại chuỗi về 0.
+   - 9 yếu tố ưu tiên:
+     1. Số lượt trả lời sai        6. Mức độ thành thạo (Cấp 0..5)
+     2. Số lượt trả lời đúng       7. Số lần xuất hiện trong phiên
+     3. Số lượt từ lần gặp cuối    8. Khả năng nhận diện (en2vi / cloze)
+     4. Số lần học lại (lapses)    9. Khả năng nhớ chủ động (vi2en)
+     5. Độ khó của từ (ease)
+   - Bốc ngẫu nhiên có trọng số (Top-K Softmax) để vừa tối ưu vừa tự nhiên.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 (() => {
@@ -13,7 +19,6 @@
     PHRASES,
     PHRASE_MAP,
     DB,
-    CATEGORY_GROUPS,
     POS_GROUPS,
     PHRASE_WORD_COUNT,
     BIDIR_EXCLUDE,
@@ -23,32 +28,109 @@
     showToast
   } = App;
 
+  // Khả năng nhận diện / nhớ chủ động đã làm mượt Laplace tránh nhiễu khi ít mẫu
+  function getSkillWeakness(w) {
+    const recC = w.recCorrect || 0;
+    const recW = w.recWrong || 0;
+    const actC = w.actCorrect || 0;
+    const actW = w.actWrong || 0;
+    const recWeak = recC + recW > 0 ? 1 - (recC + 1) / (recC + recW + 2) : 0.5;
+    const actWeak = actC + actW > 0 ? 1 - (actC + 1) / (actC + actW + 2) : 0.55;
+    return { recWeak, actWeak, recSeen: recC + recW, actSeen: actC + actW };
+  }
+
   function computeReviewPriority(phrase, w, nextTurn) {
+    if (!w) return -10000;
+    // Chặn lặp liền kề cùng 1 cụm từ
+    if (w.lastTurn === App.state.turn && App.state.turn > 0) return -10000;
+
+    // 1. Số lượt trả lời sai (sai nhiều -> tăng ưu tiên, có trần chống tắc nghẽn)
+    const wrongScore = Math.min(18, w.wrong * 2.2) + (w.recentErrors || 0) * 3.4;
+
+    // 2. Số lượt trả lời đúng (đúng ổn định -> giảm ưu tiên)
+    const accuracy = w.seen > 0 ? w.correct / w.seen : 0;
+    const stableCorrectPenalty = Math.min(14, Math.log1p(w.correct) * 3.0) + accuracy * 5.0;
+
+    // 3. Số lượt kể từ lần gặp cuối (lâu chưa gặp -> tăng ưu tiên mượt)
+    const turnsSinceLast = w.lastTurn >= 0 ? Math.max(0, nextTurn - w.lastTurn) : 0;
     const overdue = Math.max(0, nextTurn - w.nextDueTurn);
-    const errorRate = w.seen > 0 ? w.wrong / w.seen : 0;
-    const lowMastery = 5 - w.level;
-    const categoryBonus = phrase.category !== App.state.lastCategory ? 1.4 : 0;
-    const lapseBonus = (w.lapses || 0) * 1.5;
-    // Chỉ phạt nhẹ nếu vừa xuất hiện ngay lượt trước (tránh lặp dày đặc),
-    // KHÔNG phạt từ đã nghỉ đủ >= 2 lượt khi đúng hẹn nextDueTurn!
-    const tooRecentPenalty = w.lastTurn === App.state.turn ? -1000 : (w.lastTurn === App.state.turn - 1 ? -18 : 0);
+    const recencyScore = Math.min(20, Math.log1p(turnsSinceLast) * 4.2) + Math.min(24, overdue * 2.2);
+
+    // 4. Số lần học lại (lapses -> tăng ưu tiên)
+    const lapseScore = Math.min(14, (w.lapses || 0) * 2.6);
+
+    // 5. Độ khó của từ (ease thấp 1.3..3.0 -> khó nhớ -> tăng ưu tiên)
+    const ease = Number.isFinite(w.ease) ? w.ease : 2.0;
+    const difficulty = Math.max(0, Math.min(1, (3.0 - ease) / 1.7));
+    const difficultyScore = difficulty * 10.0;
+
+    // 6. Mức độ thành thạo (Cấp 0..5 -> chưa thành thạo tăng ưu tiên mạnh)
+    const lv = Math.max(0, Math.min(5, w.level || 0));
+    const masteryScore = ((5 - lv) / 5) * 16.0;
+
+    // 7. Số lần xuất hiện trong phiên (chỉ giảm nhẹ khi lặp >= 3 lần để vẫn cho từ Cấp 1..4 lên Cấp 5 mượt)
+    const sessionSeen = runtime.sessionWordCounts ? (runtime.sessionWordCounts.get(w.id) || 0) : 0;
+    const sessionPenalty = Math.min(10, Math.max(0, sessionSeen - 2) * 2.2);
+
+    // 8 & 9. Khả năng nhận diện (en2vi/cloze) & Nhớ chủ động (vi2en)
+    const { recWeak, actWeak } = getSkillWeakness(w);
+    const recognitionScore = recWeak * 8.0;
+    const activeRecallScore = actWeak * 9.5;
+
+    // Đẩy nhẹ từ đã đạt Cấp 4 đến hạn để hoàn tất bài kiểm tra tốt nghiệp lên Cấp 5
+    const graduationBonus = lv === 4 && overdue >= 0 ? 5.5 : 0;
+
+    // Cộng nhẹ đa dạng chủ đề & phạt nhẹ nếu vừa gặp cách 1 lượt
+    const categoryBonus = phrase && phrase.category !== App.state.lastCategory ? 1.8 : 0;
+    const nearRepeatPenalty = w.lastTurn === App.state.turn - 1 ? -14 : 0;
+
     return (
-      overdue * 3.0 +
-      lowMastery * 3.0 +
-      w.recentErrors * 4.2 +
-      errorRate * 5.5 +
-      lapseBonus +
-      categoryBonus +
-      tooRecentPenalty
+      wrongScore +
+      recencyScore +
+      lapseScore +
+      difficultyScore +
+      masteryScore +
+      recognitionScore +
+      activeRecallScore +
+      graduationBonus +
+      categoryBonus -
+      stableCorrectPenalty -
+      sessionPenalty +
+      nearRepeatPenalty
     );
+  }
+
+  // Bốc ngẫu nhiên có trọng số Softmax trên nhóm Top-K ứng viên điểm cao nhất
+  function weightedRandomPick(scoredList, topK = 6, temperature = 5.5) {
+    if (!scoredList || scoredList.length === 0) return null;
+    if (scoredList.length === 1) return scoredList[0].p;
+
+    const k = Math.min(topK, scoredList.length);
+    const top = scoredList.slice(0, k);
+    const maxScore = top[0].score;
+    const invT = 1 / Math.max(0.5, temperature);
+
+    let totalWeight = 0;
+    const weights = new Array(k);
+    for (let i = 0; i < k; i++) {
+      const w = Math.exp(Math.max(-20, (top[i].score - maxScore) * invT));
+      weights[i] = w;
+      totalWeight += w;
+    }
+
+    let r = Math.random() * totalWeight;
+    for (let i = 0; i < k; i++) {
+      r -= weights[i];
+      if (r <= 0) return top[i].p;
+    }
+    return top[0].p;
   }
 
   function getCategorySeenCounts() {
     const counts = {};
-    for (const p of PHRASES) {
-      if (App.state.words[p.id].seen > 0) {
-        counts[p.category] = (counts[p.category] || 0) + 1;
-      }
+    for (const id of runtime.activeWordIds) {
+      const p = PHRASE_MAP.get(id);
+      if (p) counts[p.category] = (counts[p.category] || 0) + 1;
     }
     return counts;
   }
@@ -63,8 +145,16 @@
     return candidates;
   }
 
+  function pickWeightedUnseen(unseenList, excludeLastCat = true) {
+    const ranked = rankBalancedUnseen(unseenList, excludeLastCat);
+    if (ranked.length <= 1) return ranked[0] || null;
+    const scored = ranked.slice(0, 8).map((p, idx) => ({ p, score: -idx * 0.45 }));
+    return weightedRandomPick(scored, 8, 2.2);
+  }
+
   function pickNextPhrase() {
     const nextTurn = App.state.turn + 1;
+
     // Chế độ luyện tập trung (ví dụ: Hay sai / Chủ đề cụ thể)
     if (runtime.practicePoolIds && runtime.practicePoolIds.size > 0) {
       const scoped = [];
@@ -76,26 +166,20 @@
         const eligibleScoped = scoped.length > 1
           ? scoped.filter((p) => p.id !== App.state.lastPhraseId)
           : scoped;
-        eligibleScoped.sort((a, b) => {
-          const wa = App.state.words[a.id];
-          const wb = App.state.words[b.id];
-          const sa = computeReviewPriority(a, wa, nextTurn);
-          const sb = computeReviewPriority(b, wb, nextTurn);
-          return sb - sa || wa.lastTurn - wb.lastTurn || a.id - b.id;
-        });
-        return eligibleScoped[0];
+        const scoredScoped = eligibleScoped
+          .map((p) => ({ p, score: computeReviewPriority(p, App.state.words[p.id], nextTurn) }))
+          .sort((a, b) => b.score - a.score || a.p.id - b.p.id);
+        return weightedRandomPick(scoredScoped, 5, 5.0) || eligibleScoped[0];
       }
     }
 
-    const seenIds = runtime.activeWordIds;
-    const eligible = [];
     const dueUrgent = [];
     const dueNormal = [];
     const unseen = [];
     let activeLearningCount = 0;
 
     // 1. Quét nhanh O(active) chỉ các từ đã học để phân loại cần ôn
-    for (const id of seenIds) {
+    for (const id of runtime.activeWordIds) {
       const p = PHRASE_MAP.get(id);
       if (!p || id === App.state.lastPhraseId) continue;
       const w = App.state.words[id];
@@ -107,7 +191,7 @@
       }
     }
 
-    // 2. Gom cuốn chiếu tối đa 24 từ mới chưa học (không cần duyệt hết 1.400)
+    // 2. Gom cuốn chiếu tối đa 24 từ mới chưa học (không duyệt hết 1.400)
     for (const p of PHRASES) {
       if (p.id === App.state.lastPhraseId) continue;
       const w = App.state.words[p.id];
@@ -122,62 +206,53 @@
       window.ToeicLoader.loadNextCategory();
     }
 
-    const pool = PHRASES.filter((p) => p.id !== App.state.lastPhraseId);
-    if (pool.length === 0 && PHRASES.length > 0) eligible.push(PHRASES[0]);
-
     const sortByPriority = (arr) =>
       arr
         .map((p) => ({ p, score: computeReviewPriority(p, App.state.words[p.id], nextTurn) }))
         .sort((a, b) => b.score - a.score || a.p.id - b.p.id);
 
-    // 0. Đảm bảo nhịp mở từ mới (tránh kẹt vĩnh viễn ở vài từ khó khi còn từ mới)
-    if (unseen.length > 0 && App.state.turnsSinceNew >= 3 && activeLearningCount < 28) {
-      return rankBalancedUnseen(unseen, true)[0];
+    // 0. Đảm bảo nhịp mở từ mới đều (chống kẹt ở vài từ khó khi vẫn còn từ mới)
+    if (unseen.length > 0 && App.state.turnsSinceNew >= 3 && activeLearningCount < 28 && dueNormal.length < 24) {
+      return pickWeightedUnseen(unseen, true);
     }
 
-    // Chống bỏ đói: nếu có từ ôn thường quá hạn >= 10 lượt, cứ mỗi 3 lượt xen 1 lượt ôn thường
+    // Chống bỏ đói: có từ ôn thường quá hạn >= 8 lượt thì xen kẽ mỗi 3 lượt
     if (dueNormal.length > 0 && App.state.turn % 3 === 0) {
       const rankedNormal = sortByPriority(dueNormal);
       const topNormalOverdue = nextTurn - App.state.words[rankedNormal[0].p.id].nextDueTurn;
-      if (topNormalOverdue >= 10) {
-        return rankedNormal[0].p;
+      if (topNormalOverdue >= 8 || dueNormal.length >= 16) {
+        return weightedRandomPick(rankedNormal, 5, 5.0);
       }
     }
 
-    // 1. Ưu tiên cao nhất cho cụm từ cần ôn gấp đã đến hạn
+    // 1. Ưu tiên cao cho cụm từ cần ôn gấp (Cấp 0..1 đã đến hạn) — bốc ngẫu nhiên có trọng số
     if (dueUrgent.length > 0) {
-      return sortByPriority(dueUrgent)[0].p;
+      return weightedRandomPick(sortByPriority(dueUrgent), 6, 5.5);
     }
 
-    // 2. Cân bằng ôn tập vs mở khóa từ mới (giữ tối đa ~24 từ đang học dở)
+    // 2. Cân bằng ôn tập vs mở từ mới (giữ tối đa ~24 từ đang học dở)
     if (dueNormal.length > 0) {
       const ranked = sortByPriority(dueNormal);
-      const top = ranked[0];
-      const topOverdue = nextTurn - App.state.words[top.p.id].nextDueTurn;
+      const topOverdue = nextTurn - App.state.words[ranked[0].p.id].nextDueTurn;
       const shouldReview =
         unseen.length === 0 ||
         topOverdue >= 5 ||
         activeLearningCount >= 24 ||
         App.state.turnsSinceNew < 2;
 
-      if (shouldReview) return top.p;
+      if (shouldReview) return weightedRandomPick(ranked, 6, 5.5);
     }
 
-    // 3. Mở từ mới xen kẽ đều các chủ đề
+    // 3. Mở từ mới đa dạng, cân bằng chủ đề
     if (unseen.length > 0) {
-      return rankBalancedUnseen(unseen, true)[0];
+      return pickWeightedUnseen(unseen, true);
     }
 
-    // 4. Fallback: đã học hết từ đã tải -> chọn cụm gần đến hạn nhất
-    const fallbackPool = eligible.length ? eligible : pool;
-    const sortedAll = [...fallbackPool].sort((a, b) => {
-      const wa = App.state.words[a.id];
-      const wb = App.state.words[b.id];
-      if (wa.nextDueTurn !== wb.nextDueTurn) return wa.nextDueTurn - wb.nextDueTurn;
-      if (wa.level !== wb.level) return wa.level - wb.level;
-      return wa.lastTurn - wb.lastTurn;
-    });
-    return sortedAll[0] || PHRASES[0];
+    // 4. Fallback: đã học hết từ đã tải -> bốc có trọng số từ nhóm gần đến hạn / điểm cao nhất
+    const eligible = PHRASES.filter((p) => p.id !== App.state.lastPhraseId);
+    const fallbackPool = eligible.length ? eligible : PHRASES;
+    const scoredAll = sortByPriority(fallbackPool);
+    return weightedRandomPick(scoredAll, 8, 6.0) || PHRASES[0];
   }
 
   function maybePrefetchNextCategory() {
@@ -213,10 +288,16 @@
     const usedIds = new Set();
     if (App.state.lastPhraseId !== null) usedIds.add(App.state.lastPhraseId);
 
-    const dueList = PHRASES
-      .filter((p) => !usedIds.has(p.id) && App.state.words[p.id].seen > 0 && App.state.words[p.id].nextDueTurn <= nextTurn)
-      .map((p) => ({ p, score: computeReviewPriority(p, App.state.words[p.id], nextTurn), kind: 'due' }))
-      .sort((a, b) => b.score - a.score);
+    const dueList = [];
+    for (const id of runtime.activeWordIds) {
+      if (usedIds.has(id)) continue;
+      const p = PHRASE_MAP.get(id);
+      const w = App.state.words[id];
+      if (p && w && w.seen > 0 && w.nextDueTurn <= nextTurn) {
+        dueList.push({ p, score: computeReviewPriority(p, w, nextTurn), kind: 'due' });
+      }
+    }
+    dueList.sort((a, b) => b.score - a.score);
 
     dueList.slice(0, limit).forEach((item) => {
       picked.push(item);
@@ -224,9 +305,14 @@
     });
 
     if (picked.length < limit) {
-      const unseenRaw = PHRASES.filter((p) => !usedIds.has(p.id) && App.state.words[p.id].seen === 0);
+      const unseenRaw = [];
+      for (const p of PHRASES) {
+        if (!usedIds.has(p.id) && App.state.words[p.id].seen === 0) {
+          unseenRaw.push(p);
+          if (unseenRaw.length >= 24) break;
+        }
+      }
       const unseen = rankBalancedUnseen(unseenRaw, false);
-
       for (const p of unseen) {
         if (picked.length >= limit) break;
         picked.push({ p, kind: 'new' });
@@ -264,10 +350,22 @@
     w.seen += 1;
     w.lastTurn = App.state.turn;
     w.history = [...w.history.slice(-5), isCorrect ? 1 : 0];
+    // Cập nhật số lần xuất hiện trong phiên (yếu tố #7)
+    runtime.sessionWordCounts.set(phraseId, (runtime.sessionWordCounts.get(phraseId) || 0) + 1);
     runtime.activeWordIds.add(phraseId);
     runtime.savedWordsById.set(phraseId, w);
     runtime.recentOutcomes = [...runtime.recentOutcomes.slice(-19), isCorrect ? 1 : 0];
     runtime.prefetchedQ = null;
+
+    // Cập nhật riêng Nhận diện (#8: en2vi/cloze) & Nhớ chủ động (#9: vi2en)
+    const isActiveRecall = direction === 'vi2en';
+    if (isActiveRecall) {
+      if (isCorrect) w.actCorrect = (w.actCorrect || 0) + 1;
+      else w.actWrong = (w.actWrong || 0) + 1;
+    } else {
+      if (isCorrect) w.recCorrect = (w.recCorrect || 0) + 1;
+      else w.recWrong = (w.recWrong || 0) + 1;
+    }
 
     let interval;
     let label;
@@ -314,16 +412,17 @@
       App.state.streak = 0;
 
       w.wrong += 1;
-      if (prevLevel >= 2) {
+      // Học lại (lapse): sai sau khi đã từng nhớ ít nhất 1 lần đúng
+      if (prevLevel >= 1) {
         w.lapses = (w.lapses || 0) + 1;
       }
-      // Sai -> reset mức độ thuộc & số lần đúng liên tiếp về 0!
+      // Sai -> đặt lại mức độ thuộc & chuỗi đúng liên tiếp về 0
       w.streak = 0;
       w.level = 0;
       w.recentErrors = Math.min(5, Number((w.recentErrors + 1).toFixed(2)));
       w.ease = Math.max(1.3, Number((w.ease - (prevLevel >= 3 ? 0.22 : 0.2)).toFixed(2)));
 
-      // Giãn nhẹ cho cụm từ sai lặp lại (leech backoff) để giữ nhịp phiên học
+      // Giãn nhẹ cho cụm từ sai lặp lại (leech backoff) để giữ nhịp học mượt
       const isLeech = w.recentErrors >= 3;
       if (w.recentErrors <= 1) interval = 2;
       else if (w.recentErrors <= 2) interval = 4;
@@ -383,7 +482,6 @@
       candidates.push({ p, score });
     }
 
-    // Dự phòng nếu nhóm từ loại quá nhỏ (< 3 phương án nhiễu hợp lệ)
     if (candidates.length < 3 && scanPool !== PHRASES) {
       for (const p of PHRASES) {
         if (p.id === target.id || p.pos === target.pos) continue;
@@ -407,17 +505,31 @@
   function resolveDirection(wordState) {
     const pref = App.state.settings.direction;
     if (pref === 'en2vi' || pref === 'vi2en' || pref === 'cloze') return pref;
-    // 0-1/5: Anh -> Việt; 2-3/5: xen kẽ Điền khuyết Part 5/6 & A->V;
-    // 4/5 (bước cuối lên 5/5 Thành thạo): bắt buộc Việt -> Anh chủ động!
-    if (wordState.level <= 1) return 'en2vi';
-    if (wordState.level <= 3) return (App.state.turn + wordState.seen) % 2 === 0 ? 'cloze' : 'en2vi';
-    if (wordState.level === 4) return 'vi2en';
+
+    // Chế độ Mặc định: tự chọn chiều hỏi theo cấp độ & kỹ năng yếu hơn (#8 vs #9)
+    if (wordState.level === 0) return 'en2vi';
+    if (wordState.level === 4) return 'vi2en'; // Bắt buộc nhớ chủ động trước khi lên Cấp 5
+
+    const { recWeak, actWeak, recSeen, actSeen } = getSkillWeakness(wordState);
+    if (wordState.level <= 3) {
+      if (actSeen > 0 && actWeak > recWeak + 0.12) return 'vi2en';
+      if (recSeen > 0 && recWeak > actWeak + 0.12) {
+        return (App.state.turn + wordState.seen) % 2 === 0 ? 'cloze' : 'en2vi';
+      }
+      if (wordState.level === 1) return 'en2vi';
+      return (App.state.turn + wordState.seen) % 2 === 0 ? 'cloze' : 'en2vi';
+    }
+
+    // Cấp 5 (ôn duy trì): ưu tiên kỹ năng yếu hơn, xoay vòng cả 3 dạng
+    if (actWeak > recWeak + 0.12) return 'vi2en';
     const mod = (App.state.turn + wordState.seen) % 3;
     return mod === 0 ? 'cloze' : (mod === 1 ? 'vi2en' : 'en2vi');
   }
 
   Object.assign(App, {
+    getSkillWeakness,
     computeReviewPriority,
+    weightedRandomPick,
     getCategorySeenCounts,
     rankBalancedUnseen,
     pickNextPhrase,

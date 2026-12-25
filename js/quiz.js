@@ -57,6 +57,7 @@
 
     runtime.quizOpen = true;
     runtime.prefetchedQ = null;
+    runtime.sessionWordCounts.clear();
     el.quizView.classList.add('open');
     el.quizView.setAttribute('aria-hidden', 'false');
     el.tabBar.classList.add('tab-hidden');
