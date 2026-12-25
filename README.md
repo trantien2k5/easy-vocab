@@ -1,0 +1,85 @@
+# TOEIC 1400
+
+Ứng dụng web học **1.400 cụm từ TOEIC song ngữ Anh – Việt** theo phong cách iOS tối giản, không cần backend hay bước build.
+
+## Link deploy (sẵn sàng triển khai)
+
+- **GitHub Pages (tự động sau khi đẩy code lên `main`):**
+  https://trantien2k5.github.io/easy-vocab/
+- **Triển khai nhanh bằng 1 click:**
+  - **GitHub Pages:** đẩy repo lên `github.com/trantien2k5/easy-vocab` → vào **Settings → Pages → Source: GitHub Actions**. Workflow [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml) đã cấu hình sẵn để tự deploy mỗi khi push lên `main`.
+  - **Vercel:** https://vercel.com/new (chọn repo `easy-vocab`, Framework Preset: `Other`, không cần lệnh build).
+  - **Netlify:** https://app.netlify.com/drop (kéo thả trực tiếp thư mục dự án).
+
+> **Lưu ý:** Đường dẫn GitHub Pages ở trên sẽ hoạt động sau khi bạn tạo repo `easy-vocab` trên GitHub, push nhánh `main` và bật Pages (Source: GitHub Actions).
+
+## Tính năng chính
+
+- **1.400 cụm từ TOEIC chuẩn** chia làm **14 chủ đề** (10 chủ đề nền tảng + 4 chủ đề nâng cao Band 750–950+), kèm phiên âm IPA, nghĩa Anh – Việt và câu ví dụ ngữ cảnh.
+- **Mức độ thành thạo 5 cấp theo đúng liên tiếp:**
+  - `1` Mới nhớ · `2` Đang nhớ · `3` Quen thuộc · `4` Vững vàng · `5` Thành thạo (đúng 5 lần liên tiếp).
+  - Trả lời sai sẽ đặt lại chuỗi đúng của cụm từ về `0` để củng cố lại từ đầu.
+- **Thuật toán lặp lại 100% theo lượt học:** không phụ thuộc đồng hồ/ngày giờ, học liên tục không giới hạn số câu mỗi phiên.
+- **Tải dữ liệu cuốn chiếu:** lúc khởi động chỉ nạp `data/cat_01_meeting.js` (~27 KB, 100 cụm) cho nhẹ và nhanh; các chủ đề tiếp theo tự tải ngầm khi học gần hết hoặc khi mở tab **Kho từ** / **Tiến độ**.
+- **Lưu trữ hoàn toàn bằng `IndexedDB`** (`toeic1000_db`): không dùng `localStorage`, hỗ trợ **Xuất / Nhập JSON** để sao lưu và khôi phục tiến độ.
+- **Phát âm bản xứ (Web Speech API):** tự ưu tiên giọng tiếng Anh tự nhiên (Neural / Enhanced), chọn Anh – Mỹ / Anh – Anh, nghe chậm `0.76x` và hiệu ứng âm thanh phản hồi nhẹ.
+- **Kho từ cuộn ảo (virtual scrolling):** tìm kiếm không dấu, lọc theo trạng thái và chủ đề, mượt ngay cả trên danh sách dài.
+- **3 chế độ câu hỏi:** `A → V`, `V → A`, `Điền từ` (Part 5/6) — hoặc `Mặc định` tự điều phối theo cấp độ (bắt buộc hỏi chủ động `V → A` ở bước từ cấp `4` lên cấp `5`).
+
+## Chạy cục bộ
+
+Mở trực tiếp file `index.html` bằng trình duyệt (hoạt động ngay cả trên `file://` không cần server).
+
+Hoặc chạy qua HTTP server tĩnh nếu muốn test như môi trường web thật:
+
+```powershell
+# Python 3
+python -m http.server 8080
+```
+
+Sau đó mở `http://localhost:8080`.
+
+## Phím tắt khi làm trắc nghiệm
+
+| Phím | Tác dụng |
+| --- | --- |
+| `1` – `4` | Chọn đáp án A / B / C / D |
+| `Enter` / `Space` | Chuyển sang câu tiếp theo |
+| `R` | Nghe lại phát âm cụm từ |
+| `Esc` | Đóng hộp thoại hoặc thoát màn hình học |
+
+## Cấu trúc thư mục
+
+```text
+easy-vocab/
+├── index.html                    # Khung giao diện & thứ tự nạp module
+├── .github/workflows/
+│   └── deploy-pages.yml          # Tự động deploy lên GitHub Pages
+├── css/
+│   ├── base.css                  # Design tokens, Light/Dark mode, layout chung, tab bar
+│   ├── home.css                  # Màn hình Học (vòng tròn tiến độ, biểu đồ 5 cột, nút Học ngay)
+│   ├── vocab.css                 # Tab Kho từ (tìm kiếm, lọc, danh sách cuộn ảo)
+│   ├── progress.css              # Tab Tiến độ (KPI, 5 cấp, hàng chờ, 14 chủ đề, sao lưu)
+│   ├── quiz.css                  # Màn hình trắc nghiệm & bảng giải thích
+│   └── sheets.css                # Modal Cài đặt, chi tiết cụm từ, chọn giọng đọc
+├── js/
+│   ├── db.js                     # Tầng lưu trữ IndexedDB & chuẩn hóa dữ liệu sao lưu
+│   ├── audio.js                  # Engine phát âm Web Speech API & Web Audio SFX
+│   ├── state.js                  # State dùng chung, chỉ mục tìm kiếm & thống kê O(active)
+│   ├── scheduler.js              # Thuật toán lặp lại 5 cấp, tạo đáp án nhiễu & prefetch
+│   ├── render.js                 # Render màn Học, Kho từ cuộn ảo, Tiến độ & Cài đặt
+│   ├── quiz.js                   # Luồng trắc nghiệm, feedback, sao lưu & nạp IndexedDB
+│   └── app.js                    # Gắn sự kiện, bắt lỗi tập trung & khởi động app
+└── data/
+    ├── registry.js               # Danh mục 14 chủ đề, manifest ID 1–1400 & ToeicLoader
+    └── cat_01_meeting.js … cat_14_analytics.js
+```
+
+## Đẩy code lên GitHub
+
+```powershell
+git remote add origin https://github.com/trantien2k5/easy-vocab.git
+git push -u origin main
+```
+
+Sau khi push, vào **Settings → Pages → Source: GitHub Actions** trên GitHub để kích hoạt đường dẫn deploy chính thức.
