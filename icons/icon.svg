@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1D9BF0"/>
+      <stop offset="52%" stop-color="#007AFF"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.26)"/>
+      <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="115" fill="url(#bg)"/>
+  <rect width="512" height="266" rx="115" fill="url(#gloss)"/>
+  <text x="256" y="192" text-anchor="middle" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="60" font-weight="800" fill="#E8F5FF" letter-spacing="4">TOEIC</text>
+  <text x="256" y="328" text-anchor="middle" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="138" font-weight="800" fill="#FFFFFF" letter-spacing="-4">1400</text>
+  <circle cx="176" cy="390" r="13" fill="#FFB340"/>
+  <circle cx="216" cy="390" r="13" fill="#A5B4FC"/>
+  <circle cx="256" cy="390" r="13" fill="#7DD3FC"/>
+  <circle cx="296" cy="390" r="13" fill="#5EEAD4"/>
+  <circle cx="336" cy="390" r="13" fill="#6EE7B7"/>
+</svg>

@@ -24,7 +24,14 @@
 - **Lưu trữ hoàn toàn bằng `IndexedDB`** (`toeic1000_db`): không dùng `localStorage`, hỗ trợ **Xuất / Nhập JSON** để sao lưu và khôi phục tiến độ.
 - **Phát âm bản xứ (Web Speech API):** tự ưu tiên giọng tiếng Anh tự nhiên (Neural / Enhanced), chọn Anh – Mỹ / Anh – Anh, nghe chậm `0.76x` và hiệu ứng âm thanh phản hồi nhẹ.
 - **Kho từ cuộn ảo (virtual scrolling):** tìm kiếm không dấu, lọc theo trạng thái và chủ đề, mượt ngay cả trên danh sách dài.
+- **PWA cài đặt như app thật & offline 100%:** có `manifest.webmanifest`, icon PNG chuẩn iOS/Android và Service Worker (`sw.js`) tự cache toàn bộ ứng dụng + 14 chủ đề (1.400 cụm) để học không cần mạng.
 - **3 chế độ câu hỏi:** `A → V`, `V → A`, `Điền từ` (Part 5/6) — hoặc `Mặc định` tự điều phối theo cấp độ (bắt buộc hỏi chủ động `V → A` ở bước từ cấp `4` lên cấp `5`).
+
+## Cài đặt như ứng dụng (PWA)
+
+Mở link deploy HTTPS trên điện thoại hoặc máy tính:
+- **Android / Desktop (Chrome, Edge):** mở **Cài đặt** trong app → bấm **Cài đặt** (hoặc chọn *Install app* trên thanh địa chỉ).
+- **iPhone / iPad (Safari):** bấm nút **Chia sẻ** → **Thêm vào Màn hình chính** để chạy toàn màn hình và học offline.
 
 ## Chạy cục bộ
 
