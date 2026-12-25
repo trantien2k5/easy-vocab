@@ -1,0 +1,339 @@
+/* ═══ TOEIC 1400 — Vocab Library, Search, Filter Chips & Virtual List ═══ */
+
+/* ── Tab 2: Vocab Search & List ──────────────────────────────────────────── */
+.search-wrap {
+  margin-top: 12px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+#vocabSearch {
+  width: 100%;
+  height: 38px;
+  padding: 0 34px 0 36px;
+  border-radius: 12px;
+  border: none;
+  background: var(--bg-tertiary);
+  font-size: 14.5px;
+  outline: none;
+  transition: box-shadow 0.18s ease;
+}
+
+#vocabSearch::placeholder {
+  color: var(--text-tertiary);
+}
+
+#vocabSearch:focus {
+  box-shadow: 0 0 0 2px var(--blue);
+}
+
+.search-clear {
+  position: absolute;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.filter-strip {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 18px 2px 0;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 93%, transparent 100%);
+}
+
+.filter-strip::-webkit-scrollbar { display: none; }
+
+.chip {
+  flex-shrink: 0;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.14s var(--ease-ios);
+}
+
+.chip span {
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip.chip-active {
+  background: var(--blue);
+  color: #FFFFFF;
+}
+
+.chip:active {
+  transform: scale(0.95);
+}
+
+.list-content {
+  padding-top: 6px;
+}
+
+.ios-list-group {
+  background: var(--bg-surface);
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.02);
+}
+
+.virtual-list {
+  position: relative;
+  contain: layout style paint;
+}
+
+.virtual-spacer {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+}
+
+.virtual-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  background: var(--bg-surface);
+  will-change: transform;
+  contain: layout style paint;
+  transition: background 0.12s ease;
+}
+
+.virtual-row::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 16px;
+  right: 0;
+  height: 0.5px;
+  background: var(--sep);
+  pointer-events: none;
+}
+
+.virtual-row.is-last-row::after {
+  display: none;
+}
+
+.virtual-row:active {
+  background: var(--bg-secondary);
+}
+
+[data-theme="dark"] .ios-list-group {
+  border-color: rgba(255, 255, 255, 0.05);
+}
+
+.vocab-row {
+  width: 100%;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.14s ease;
+}
+
+/* Override specificity when row is managed by virtual list */
+.vocab-row.virtual-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.vocab-row.virtual-row::before {
+  display: none !important;
+  content: none !important;
+}
+
+.vocab-row + .vocab-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  height: 0.5px;
+  background: var(--sep);
+}
+
+.vocab-row:active {
+  background: var(--bg-secondary);
+}
+
+.vr-left {
+  min-width: 0;
+  flex: 1;
+}
+
+.vr-phrase {
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-primary);
+}
+
+.vr-meaning {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vr-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.vr-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.badge-new { background: var(--blue-soft); color: var(--blue); }
+.badge-due { background: var(--red-soft); color: var(--red-text); }
+.badge-learning { background: var(--orange-soft); color: var(--orange-text); }
+.badge-mastered { background: var(--green-soft); color: var(--green-text); }
+
+.vr-turn {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 46px 20px;
+}
+
+.empty-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.empty-sub {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+
+/* ── TOEIC 1000 Upgrades: Bilingual, Categories, Voice Picker, IndexedDB ── */
+.cat-strip {
+  margin-top: 8px;
+}
+
+.chip-cat {
+  padding: 5px 11px;
+  font-size: 11.5px;
+  background: var(--bg-secondary);
+  box-shadow: none;
+}
+
+.chip-cat.chip-active {
+  background: var(--text-primary);
+  color: var(--bg-app);
+}
+
+.result-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  padding: 2px 4px 8px;
+}
+
+.vr-meaning-en {
+  margin-top: 1px;
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+
+/* List meta row & Focused Practice pill */
+.list-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 8px;
+  min-height: 30px;
+}
+
+.list-meta-bar .result-meta {
+  padding: 0;
+}
+
+.btn-practice-set {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 0.14s var(--ease-ios), background 0.16s ease;
+}
+
+.btn-practice-set:active {
+  transform: scale(0.94);
+  background: var(--blue);
+  color: #FFFFFF;
+}
+

@@ -1,0 +1,437 @@
+/* ═══ TOEIC 1400 — Base Tokens, Reset, Shell, Header & Tab Bar ═══ */
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TOEIC 100 — iOS HIG Inspired Design System
+   Clean, tactile, glassmorphic, mobile-first with graceful desktop showcase.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* Light Theme (Default iOS Grouped Palette) */
+  --bg-stage: #E5E7EB;
+  --bg-stage-grad: radial-gradient(circle at 20% 20%, #F0F4FF 0%, #E5E7EB 55%, #DCE2EC 100%);
+  --bg-app: #F2F2F7;
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #FFFFFF;
+  --bg-secondary: #EFEFF4;
+  --bg-tertiary: #E5E5EA;
+  --bg-glass: rgba(249, 249, 251, 0.84);
+  --bg-sheet: #F2F2F7;
+
+  --text-primary: #000000;
+  --text-secondary: #6C6C70;
+  --text-tertiary: #8E8E93;
+
+  --sep: rgba(60, 60, 67, 0.12);
+  --sep-strong: rgba(60, 60, 67, 0.22);
+
+  --blue: #007AFF;
+  --blue-deep: #0058D6;
+  --blue-soft: rgba(0, 122, 255, 0.11);
+  --green: #34C759;
+  --green-soft: rgba(52, 199, 89, 0.13);
+  --green-text: #1B873F;
+  --orange: #FF9500;
+  --orange-soft: rgba(255, 149, 0, 0.14);
+  --orange-text: #B86400;
+  --red: #FF3B30;
+  --red-soft: rgba(255, 59, 48, 0.12);
+  --red-text: #C92A2A;
+  --indigo: #5856D6;
+
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.035), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-btn: 0 10px 24px -6px rgba(0, 122, 255, 0.45), 0 2px 6px rgba(0, 122, 255, 0.25);
+  --shadow-device: 0 32px 80px -20px rgba(15, 23, 42, 0.28), 0 8px 24px rgba(15, 23, 42, 0.1);
+  --shadow-sheet: 0 -10px 40px rgba(0, 0, 0, 0.14);
+
+  --radius-card: 22px;
+  --radius-btn: 18px;
+  --radius-option: 16px;
+  --tab-height: 66px;
+
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+[data-theme="dark"] {
+  --bg-stage: #0B0D12;
+  --bg-stage-grad: radial-gradient(circle at 25% 15%, #162033 0%, #0B0D12 55%, #050608 100%);
+  --bg-app: #000000;
+  --bg-surface: #1C1C1E;
+  --bg-surface-elevated: #242426;
+  --bg-secondary: #2C2C2E;
+  --bg-tertiary: #3A3A3C;
+  --bg-glass: rgba(28, 28, 30, 0.82);
+  --bg-sheet: #1C1C1E;
+
+  --text-primary: #FFFFFF;
+  --text-secondary: #AEAEB2;
+  --text-tertiary: #8E8E93;
+
+  --sep: rgba(255, 255, 255, 0.11);
+  --sep-strong: rgba(255, 255, 255, 0.2);
+
+  --blue: #0A84FF;
+  --blue-deep: #0066CC;
+  --blue-soft: rgba(10, 132, 255, 0.2);
+  --green: #30D158;
+  --green-soft: rgba(48, 209, 88, 0.18);
+  --green-text: #4CE073;
+  --orange: #FF9F0A;
+  --orange-soft: rgba(255, 159, 10, 0.18);
+  --orange-text: #FFB84D;
+  --red: #FF453A;
+  --red-soft: rgba(255, 69, 58, 0.18);
+  --red-text: #FF6B63;
+  --indigo: #7D7AFF;
+
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --shadow-btn: 0 10px 28px -6px rgba(10, 132, 255, 0.48), 0 2px 8px rgba(10, 132, 255, 0.28);
+  --shadow-device: 0 36px 90px -18px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --shadow-sheet: 0 -10px 44px rgba(0, 0, 0, 0.55);
+}
+
+/* ── Reset & Base ────────────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
+  color: var(--text-primary);
+  background: var(--bg-app);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Ensure HTML hidden attribute always wins over flex/grid display */
+[hidden] {
+  display: none !important;
+}
+
+button, input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+  touch-action: manipulation;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Stage & Mobile Device Shell ─────────────────────────────────────────── */
+.stage {
+  height: 100dvh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-app);
+}
+
+.app-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-app);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Desktop iOS Showcase Frame */
+@media (min-width: 520px) {
+  .stage {
+    background: var(--bg-stage-grad);
+    padding: 20px;
+  }
+  .app-shell {
+    max-width: 416px;
+    height: min(856px, calc(100dvh - 40px));
+    border-radius: 46px;
+    box-shadow: var(--shadow-device);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+  }
+  [data-theme="dark"] .app-shell {
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+}
+
+/* ── Views Container & Tab Transitions ───────────────────────────────────── */
+.views-container {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px) scale(0.99);
+  transition: opacity 0.28s var(--ease-ios), transform 0.28s var(--ease-ios);
+  background: var(--bg-app);
+  contain: layout style paint;
+}
+
+.view.view-active {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.view-scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 18px calc(var(--tab-height) + env(safe-area-inset-bottom, 0px) + 26px);
+  scrollbar-width: none;
+}
+
+.view-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── iOS Header ──────────────────────────────────────────────────────────── */
+.ios-header {
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) 20px 12px;
+  flex-shrink: 0;
+}
+
+.ios-header-compact {
+  padding-bottom: 12px;
+  background: var(--bg-app);
+  z-index: 5;
+}
+
+.ios-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  margin-bottom: 8px;
+}
+
+.brand-dot.dot-teal {
+  background: #00C7BE;
+}
+
+.turn-pill-subtle {
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+}
+
+.brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+.brand-dot.dot-indigo {
+  background: var(--indigo);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  transition: transform 0.16s var(--ease-ios), background 0.16s ease;
+}
+
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.icon-btn:active {
+  transform: scale(0.9);
+  background: var(--bg-secondary);
+}
+
+.icon-btn-plain {
+  background: transparent;
+  box-shadow: none;
+  width: 40px;
+  height: 40px;
+}
+
+/* Theme Icon Toggle */
+.icon-moon { display: none; }
+[data-theme="dark"] .icon-sun { display: none; }
+[data-theme="dark"] .icon-moon { display: block; }
+
+.large-title {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.032em;
+  line-height: 1.08;
+}
+
+.subtitle {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+  font-weight: 450;
+}
+
+/* ── Common Cards ────────────────────────────────────────────────────────── */
+.card {
+  background: var(--bg-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  border: 1px solid rgba(0, 0, 0, 0.02);
+}
+
+[data-theme="dark"] .card {
+  border-color: rgba(255, 255, 255, 0.05);
+}
+
+
+/* ── Bottom Frosted iOS Tab Bar ──────────────────────────────────────────── */
+.tab-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--tab-height) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--bg-glass);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  border-top: 0.5px solid var(--sep-strong);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  z-index: 20;
+  transition: transform 0.3s var(--ease-ios), opacity 0.25s ease;
+}
+
+.tab-bar.tab-hidden {
+  transform: translateY(100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tab-item {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--text-tertiary);
+  font-size: 10.5px;
+  font-weight: 600;
+  transition: color 0.18s ease, transform 0.14s var(--ease-ios);
+}
+
+.tab-item svg {
+  width: 23px;
+  height: 23px;
+}
+
+.tab-item.tab-active {
+  color: var(--blue);
+}
+
+.tab-item:active {
+  transform: scale(0.92);
+}
+
+
+/* Unified Dark Mode surface border parity across all tabs & modals */
+
+/* Unified Dark Mode surface border parity across all tabs & modals */
+[data-theme="dark"] .icon-btn,
+[data-theme="dark"] .btn-secondary-full,
+[data-theme="dark"] .btn-destructive-ghost,
+[data-theme="dark"] .mini-kpi,
+[data-theme="dark"] .feedback-detail,
+[data-theme="dark"] .detail-example-card,
+[data-theme="dark"] .detail-stat,
+[data-theme="dark"] .mkpi,
+[data-theme="dark"] .option-btn:not(.opt-correct):not(.opt-wrong) {
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="dark"] .icon-btn,
+[data-theme="dark"] .btn-secondary-full,
+[data-theme="dark"] .btn-destructive-ghost,
+[data-theme="dark"] .mini-kpi,
+[data-theme="dark"] .detail-example-card,
+[data-theme="dark"] .detail-stat,
+[data-theme="dark"] .mkpi {
+  border-width: 1px;
+  border-style: solid;
+}
+
+
+/* Accessibility: clear keyboard focus ring & reduced motion support */
+
+/* Accessibility: clear keyboard focus ring & reduced motion support */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+.stat-card:focus-visible {
+  outline: 2.5px solid var(--blue);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Shared 5-Level Mastery Color Tokens */
+.seg-lv5 { background: var(--green); }
+.seg-lv4 { background: #00C7BE; }
+.seg-lv3 { background: var(--blue); }
+.seg-lv2 { background: var(--indigo); }
+.seg-lv1 { background: var(--orange); }
+.dot-teal { background: #00C7BE; }
+.dot-indigo { background: var(--indigo); }

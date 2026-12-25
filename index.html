@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#F2F2F7" id="metaThemeColor" />
+  <meta name="description" content="Ứng dụng học 1.400 cụm từ TOEIC song ngữ Anh–Việt với câu ví dụ ngữ cảnh, phát âm tự nhiên và lưu tiến độ an toàn trên thiết bị." />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; object-src 'none'; base-uri 'none';" />
+  <title>TOEIC 1400 — Luyện từ vựng song ngữ</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230A84FF'/%3E%3Cstop offset='1' stop-color='%230055D4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='19' font-weight='800' fill='white'%3E1400%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/home.css" />
+  <link rel="stylesheet" href="css/vocab.css" />
+  <link rel="stylesheet" href="css/progress.css" />
+  <link rel="stylesheet" href="css/quiz.css" />
+  <link rel="stylesheet" href="css/sheets.css" />
+</head>
+<body>
+  <div class="stage">
+    <div class="app-shell" id="appShell">
+      <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+      <!-- Hidden file input for IndexedDB JSON restore -->
+      <input type="file" id="importFileInput" accept="application/json,.json" hidden />
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- MAIN TAB VIEWS                                                     -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <div class="views-container" id="mainTabsContainer">
+
+        <!-- ── TAB 1: HOME ───────────────────────────────────────────────── -->
+        <section id="view-home" class="view view-active" aria-label="Trang chủ">
+          <header class="ios-header home-header">
+            <h1 class="large-title home-brand-title">TOEIC <span class="brand-accent-num">1400</span></h1>
+            <button class="icon-btn home-gear-btn" id="btnOpenSettings" aria-label="Cài đặt" title="Cài đặt">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+          </header>
+
+          <main class="view-scroll home-content">
+            <div class="card hero-card">
+              <div class="ring-wrap" aria-label="Tiến độ ghi nhớ từ vựng">
+                <svg class="progress-ring" viewBox="0 0 120 120">
+                  <defs>
+                    <linearGradient id="ringGradMastered" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#34C759" />
+                      <stop offset="100%" stop-color="#00C7BE" />
+                    </linearGradient>
+                    <linearGradient id="ringGradLearning" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#5AC8FA" />
+                      <stop offset="100%" stop-color="#007AFF" />
+                    </linearGradient>
+                  </defs>
+                  <circle class="ring-track" cx="60" cy="60" r="50" />
+                  <circle class="ring-fill-learning" id="ringLearning" cx="60" cy="60" r="50" />
+                  <circle class="ring-fill-mastered" id="ringMastered" cx="60" cy="60" r="50" />
+                </svg>
+                <div class="ring-center">
+                  <span class="ring-value tabular" id="homeMasteryPct">0%</span>
+                  <span class="ring-label tabular" id="homeSeenCount">0/1400</span>
+                </div>
+              </div>
+
+              <div class="hero-metrics">
+                <button type="button" class="metric-pill metric-pill-amber" data-jump-filter="due">
+                  <span class="mp-left">
+                    <span class="mp-icon mp-icon-amber" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+                    </span>
+                    <span class="mp-label">Cần ôn</span>
+                  </span>
+                  <span class="mp-val tabular" id="statDue">0</span>
+                </button>
+                <button type="button" class="metric-pill metric-pill-red" data-jump-filter="weak">
+                  <span class="mp-left">
+                    <span class="mp-icon mp-icon-red" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+                    </span>
+                    <span class="mp-label">Hay sai</span>
+                  </span>
+                  <span class="mp-val tabular" id="statWeak">0</span>
+                </button>
+                <div class="metric-pill metric-pill-streak">
+                  <span class="mp-left">
+                    <span class="mp-icon mp-icon-streak" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2.1c.4 2.4-.6 4.4-2.1 5.9-1.1 1.1-1.9 2.3-1.9 3.9 0 1.3.7 2.4 1.8 2.9-.2-1.1.3-2.3 1.2-3 .2 1.6 1.5 2.6 1.5 4.3 0 1.8-1.4 3.4-3.3 3.8 3.6.2 6.8-2.6 6.8-6.4 0-3.1-1.8-5.5-2.6-7.6-.4-1.2-.8-2.5-1.4-3.8z"/><path d="M10.2 5.4C7.2 7.5 5 10.6 5 14c0 3.7 2.8 6.8 6.5 7-1.9-.6-3.2-2.4-3.2-4.5 0-1.9 1-3.3 2.1-4.5-1.4-1.7-1.2-4.4-.2-6.6z" opacity="0.72"/></svg>
+                    </span>
+                    <span class="mp-label">Chuỗi đúng</span>
+                  </span>
+                  <span class="mp-val mp-val-streak tabular" id="homeStreakCount">0</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card home-mastery-card" id="homeMasteryCard" aria-label="Phân bổ 5 cấp độ thành thạo">
+              <div class="hm-header">
+                <span class="hm-title">Mức độ thành thạo</span>
+                <button type="button" class="hm-chevron-btn" id="btnGoProgress" aria-label="Xem chi tiết tiến độ" title="Xem chi tiết">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              </div>
+              <div class="tier-chart">
+                <button type="button" class="tier-col tier-col-1" data-jump-filter="learning" aria-label="Cấp 1: Mới nhớ" title="Cấp 1: Mới nhớ">
+                  <span class="tier-col-count tabular" id="hmCnt1">0</span>
+                  <span class="tier-col-track"><span class="tier-col-fill seg-lv1" id="hmBar1" style="height:0%"></span></span>
+                  <span class="tier-badge tier-badge-1">1</span>
+                  <span class="tier-col-name">Mới</span>
+                </button>
+                <button type="button" class="tier-col tier-col-2" data-jump-filter="learning" aria-label="Cấp 2: Đang nhớ" title="Cấp 2: Đang nhớ">
+                  <span class="tier-col-count tabular" id="hmCnt2">0</span>
+                  <span class="tier-col-track"><span class="tier-col-fill seg-lv2" id="hmBar2" style="height:0%"></span></span>
+                  <span class="tier-badge tier-badge-2">2</span>
+                  <span class="tier-col-name">Nhớ</span>
+                </button>
+                <button type="button" class="tier-col tier-col-3" data-jump-filter="learning" aria-label="Cấp 3: Quen thuộc" title="Cấp 3: Quen thuộc">
+                  <span class="tier-col-count tabular" id="hmCnt3">0</span>
+                  <span class="tier-col-track"><span class="tier-col-fill seg-lv3" id="hmBar3" style="height:0%"></span></span>
+                  <span class="tier-badge tier-badge-3">3</span>
+                  <span class="tier-col-name">Quen</span>
+                </button>
+                <button type="button" class="tier-col tier-col-4" data-jump-filter="learning" aria-label="Cấp 4: Vững vàng" title="Cấp 4: Vững vàng">
+                  <span class="tier-col-count tabular" id="hmCnt4">0</span>
+                  <span class="tier-col-track"><span class="tier-col-fill seg-lv4" id="hmBar4" style="height:0%"></span></span>
+                  <span class="tier-badge tier-badge-4">4</span>
+                  <span class="tier-col-name">Vững</span>
+                </button>
+                <button type="button" class="tier-col tier-col-5" data-jump-filter="mastered" aria-label="Cấp 5: Thành thạo" title="Cấp 5: Thành thạo">
+                  <span class="tier-col-count tabular" id="hmCnt5">0</span>
+                  <span class="tier-col-track"><span class="tier-col-fill seg-lv5" id="hmBar5" style="height:0%"></span></span>
+                  <span class="tier-badge tier-badge-5">5</span>
+                  <span class="tier-col-name">Thạo</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="cta-section home-cta-bottom">
+              <button type="button" class="queue-hint queue-hint-btn" id="homeQueueHint" hidden>
+                <span class="spark-dot"></span>
+                <span id="homeQueueText"></span>
+              </button>
+              <button class="btn-primary-hero" id="btnStartQuiz">
+                <span class="btn-hero-title">Học ngay</span>
+                <span class="btn-hero-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>
+                </span>
+              </button>
+            </div>
+          </main>
+        </section>
+
+        <!-- ── TAB 2: VOCAB LIST (1400 Phrases + Search + Topic Filter) ──── -->
+        <section id="view-list" class="view" aria-label="Kho từ vựng">
+          <header class="ios-header ios-header-compact">
+            <div class="ios-header-top">
+              <span class="brand-badge">
+                <span class="brand-dot dot-teal"></span>
+                <span>Thư viện</span>
+              </span>
+              <span class="turn-pill turn-pill-subtle tabular">1.400 cụm</span>
+            </div>
+            <h1 class="large-title">Kho từ</h1>
+            <div class="search-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="search" id="vocabSearch" placeholder="Tìm cụm từ, nghĩa Việt/Anh, chủ đề..." autocomplete="off" />
+              <button class="search-clear" id="btnClearSearch" hidden aria-label="Xóa tìm kiếm">✕</button>
+            </div>
+            <div class="filter-strip" id="vocabFilterStrip" role="tablist" aria-label="Lọc trạng thái">
+              <button class="chip chip-active" data-filter="all">Tất cả <span id="fCountAll">1400</span></button>
+              <button class="chip" data-filter="due">Cần ôn <span id="fCountDue">0</span></button>
+              <button class="chip" data-filter="weak">Hay sai <span id="fCountWeak">0</span></button>
+              <button class="chip" data-filter="learning">Đang học <span id="fCountLearning">0</span></button>
+              <button class="chip" data-filter="mastered">Đã thuộc <span id="fCountMastered">0</span></button>
+              <button class="chip" data-filter="new">Chưa học <span id="fCountNew">1400</span></button>
+            </div>
+            <div class="filter-strip cat-strip" id="vocabCatStrip" aria-label="Lọc theo chủ đề"></div>
+          </header>
+          <main class="view-scroll list-content" id="vocabListScroll">
+            <div class="list-meta-bar">
+              <div class="result-meta" id="vocabResultMeta">1.400 cụm từ</div>
+              <button type="button" class="btn-practice-set" id="btnPracticeFiltered" hidden>Luyện bộ này</button>
+            </div>
+            <div id="vocabListContainer" class="ios-list-group virtual-list">
+              <div id="vocabVirtualSpacer" class="virtual-spacer"></div>
+            </div>
+            <div id="vocabEmptyState" class="empty-state" hidden>
+              <p class="empty-title">Không tìm thấy cụm từ nào</p>
+              <p class="empty-sub">Thử đổi từ khóa, chủ đề hoặc bộ lọc trạng thái khác.</p>
+            </div>
+          </main>
+        </section>
+
+        <!-- ── TAB 3: PROGRESS (Turn Analytics + Categories + IndexedDB) ─── -->
+        <section id="view-progress" class="view" aria-label="Tiến độ học">
+          <header class="ios-header ios-header-compact">
+            <div class="ios-header-top">
+              <span class="brand-badge">
+                <span class="brand-dot dot-indigo"></span>
+                <span>Thống kê</span>
+              </span>
+              <span class="turn-pill tabular" id="progressTurnPill">Lượt #0</span>
+            </div>
+            <h1 class="large-title">Tiến độ</h1>
+          </header>
+          <main class="view-scroll progress-content">
+            <div class="card progress-overview">
+              <div class="mini-kpi-grid">
+                <div class="mini-kpi">
+                  <span class="mini-kpi-num tabular" id="kpiTotalTurns">0</span>
+                  <span class="mini-kpi-label">Tổng lượt học</span>
+                </div>
+                <div class="mini-kpi">
+                  <span class="mini-kpi-num tabular" id="kpiAccuracy">—</span>
+                  <span class="mini-kpi-label">Độ chính xác</span>
+                </div>
+                <div class="mini-kpi">
+                  <span class="mini-kpi-num tabular" id="kpiBestStreak">0</span>
+                  <span class="mini-kpi-label">Chuỗi cao nhất</span>
+                </div>
+                <div class="mini-kpi">
+                  <span class="mini-kpi-num tabular" id="kpiSeenCount">0/1400</span>
+                  <span class="mini-kpi-label">Đã tiếp xúc</span>
+                </div>
+              </div>
+
+              <div class="stacked-bar-wrap">
+                <div class="stacked-bar progress-tier-bar" aria-label="Phân bổ 5 cấp độ thành thạo">
+                  <div class="seg seg-lv5" id="segLv5" style="width:0%"></div>
+                  <div class="seg seg-lv4" id="segLv4" style="width:0%"></div>
+                  <div class="seg seg-lv3" id="segLv3" style="width:0%"></div>
+                  <div class="seg seg-lv2" id="segLv2" style="width:0%"></div>
+                  <div class="seg seg-lv1" id="segLv1" style="width:0%"></div>
+                </div>
+                <div class="mastery-tier-list progress-tier-list">
+                  <div class="mastery-tier-row">
+                    <span class="tier-badge tier-badge-5">5</span>
+                    <span class="tier-name">Thành thạo</span>
+                    <span class="tier-track"><span class="tier-fill seg-lv5" id="progBar5" style="width:0%"></span></span>
+                    <b class="tier-count tabular" id="legLv5">0</b>
+                  </div>
+                  <div class="mastery-tier-row">
+                    <span class="tier-badge tier-badge-4">4</span>
+                    <span class="tier-name">Vững vàng</span>
+                    <span class="tier-track"><span class="tier-fill seg-lv4" id="progBar4" style="width:0%"></span></span>
+                    <b class="tier-count tabular" id="legLv4">0</b>
+                  </div>
+                  <div class="mastery-tier-row">
+                    <span class="tier-badge tier-badge-3">3</span>
+                    <span class="tier-name">Quen thuộc</span>
+                    <span class="tier-track"><span class="tier-fill seg-lv3" id="progBar3" style="width:0%"></span></span>
+                    <b class="tier-count tabular" id="legLv3">0</b>
+                  </div>
+                  <div class="mastery-tier-row">
+                    <span class="tier-badge tier-badge-2">2</span>
+                    <span class="tier-name">Đang nhớ</span>
+                    <span class="tier-track"><span class="tier-fill seg-lv2" id="progBar2" style="width:0%"></span></span>
+                    <b class="tier-count tabular" id="legLv2">0</b>
+                  </div>
+                  <div class="mastery-tier-row">
+                    <span class="tier-badge tier-badge-1">1</span>
+                    <span class="tier-name">Mới nhớ</span>
+                    <span class="tier-track"><span class="tier-fill seg-lv1" id="progBar1" style="width:0%"></span></span>
+                    <b class="tier-count tabular" id="legLv1">0</b>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="section-heading">Hàng chờ ưu tiên tiếp theo</div>
+            <div class="card list-card" id="upcomingQueueList"></div>
+
+            <div class="section-heading">Cụm từ cần chú ý</div>
+            <div class="card list-card" id="weakWordsList"></div>
+
+            <div class="section-heading">Tiến độ theo 14 chủ đề</div>
+            <div class="card cat-progress-card" id="catProgressList"></div>
+
+            <div class="section-heading">Sao lưu</div>
+            <div class="card db-card">
+              <div class="db-top">
+                <div class="db-title-wrap">
+                  <span class="status-dot dot-green" id="dbStatusDot"></span>
+                  <div>
+                    <div class="db-title" id="dbEngineTitle">Dữ liệu đã lưu</div>
+                    <div class="db-sub tabular" id="dbStatsSub">Đang tải...</div>
+                  </div>
+                </div>
+              </div>
+              <div class="db-actions">
+                <button class="pill-btn db-btn" id="btnExportBackup" type="button">Xuất JSON</button>
+                <button class="pill-btn pill-btn-subtle db-btn" id="btnImportBackup" type="button">Nhập JSON</button>
+              </div>
+            </div>
+
+            <button class="btn-destructive-ghost" id="btnResetConfirm">
+              Đặt lại tiến độ
+            </button>
+          </main>
+        </section>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- QUIZ VIEW                                                          -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <section id="view-quiz" class="quiz-overlay" aria-label="Phiên học trắc nghiệm" aria-hidden="true">
+        <header class="quiz-topbar">
+          <button class="icon-btn quiz-top-btn" id="btnExitQuiz" aria-label="Quay lại trang chủ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+
+          <div class="quiz-topbar-center">
+            <span class="quiz-focus-pill" id="quizFocusPill" hidden>Hay sai</span>
+            <span class="quiz-turn-badge tabular" id="quizTurnBadge">Câu #1</span>
+          </div>
+
+          <button class="icon-btn quiz-top-btn" id="btnQuizAudioToggle" aria-label="Bật tắt âm thanh">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          </button>
+        </header>
+
+        <main class="quiz-body" id="quizBody">
+          <div class="card prompt-card" id="promptCard">
+            <div class="prompt-meta">
+              <div class="prompt-meta-left">
+                <span class="word-status-chip" id="quizWordStatus">Chưa học</span>
+                <span class="cat-chip" id="quizCategory">Hội họp</span>
+              </div>
+              <div class="mastery-dots" id="quizMasteryDots" title="Số lần đúng liên tiếp (5 lần = thành thạo)">
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+
+            <div class="prompt-direction-label" id="quizDirectionLabel">Chọn nghĩa tiếng Việt</div>
+            <h2 class="prompt-main" id="quizPromptMain">ahead of schedule</h2>
+            <p class="prompt-ipa" id="quizPromptIpa">/əˈhed əv ˈskedʒuːl/</p>
+            <p class="prompt-en-def" id="quizPromptEnDef" hidden></p>
+
+            <div class="prompt-controls">
+              <button class="pill-btn prompt-pill-primary" id="btnSpeakPrompt" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                <span>Nghe</span>
+              </button>
+              <button class="pill-btn pill-btn-subtle" id="btnSpeakSlow" type="button" title="Nghe chậm 0.76x">
+                <span>0.76x</span>
+              </button>
+              <button class="pill-btn pill-btn-subtle" id="btnToggleHint" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+                <span>Gợi ý</span>
+              </button>
+            </div>
+
+            <div class="hint-box" id="quizHintBox" hidden>
+              <span id="quizHintText"></span>
+            </div>
+          </div>
+
+          <div class="options-grid" id="quizOptions" role="group" aria-label="Các lựa chọn đáp án"></div>
+          <div class="quiz-spacer"></div>
+        </main>
+
+        <!-- Slide-up Feedback Sheet -->
+        <div class="feedback-sheet" id="feedbackSheet" aria-live="polite">
+          <div class="feedback-handle"></div>
+          <div class="feedback-header">
+            <div class="feedback-title-group">
+              <div class="feedback-icon" id="feedbackIcon"></div>
+              <div>
+                <div class="feedback-verdict" id="feedbackVerdict">Chính xác!</div>
+                <div class="feedback-schedule" id="feedbackSchedule">Gặp lại sau 8 lượt</div>
+              </div>
+            </div>
+            <div class="feedback-streak-pill tabular" id="feedbackStreakPill" hidden></div>
+          </div>
+
+          <div class="feedback-detail">
+            <div class="feedback-phrase-row">
+              <div class="fb-title-col">
+                <span class="fb-phrase" id="fbPhrase">ahead of schedule</span>
+                <span class="fb-ipa" id="fbIpa">/əˈhed əv ˈskedʒuːl/</span>
+              </div>
+              <button class="mini-audio-btn" id="btnSpeakFeedback" aria-label="Nghe cụm từ">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              </button>
+            </div>
+            <p class="fb-meaning" id="fbMeaning">sớm hơn tiến độ dự kiến</p>
+            <p class="fb-meaning-en" id="fbMeaningEn">EN: earlier than originally planned</p>
+            <div class="fb-example-box">
+              <div class="fb-ex-row">
+                <p class="fb-example-en" id="fbExampleEn"></p>
+                <button class="mini-audio-btn mini-audio-sm" id="btnSpeakFbExample" aria-label="Nghe câu ví dụ" title="Nghe câu ví dụ">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                </button>
+              </div>
+              <p class="fb-example-vi" id="fbExampleVi"></p>
+            </div>
+          </div>
+
+          <button class="btn-continue" id="btnNextQuestion">
+            <span>Tiếp tục</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- iOS FROSTED BOTTOM TAB BAR                                         -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <nav class="tab-bar" id="tabBar" aria-label="Điều hướng chính">
+        <button class="tab-item tab-active" data-tab="home" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>
+          <span>Học</span>
+        </button>
+        <button class="tab-item" data-tab="list">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Kho từ</span>
+        </button>
+        <button class="tab-item" data-tab="progress">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Tiến độ</span>
+        </button>
+      </nav>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- MODAL SHEETS                                                       -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+
+      <!-- Settings Sheet -->
+      <div class="modal-sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+          <h3 id="settingsTitle">Cài đặt</h3>
+          <button class="sheet-done-btn" data-close-sheet>Xong</button>
+        </div>
+        <div class="sheet-body">
+          <div class="setting-group">
+            <label class="setting-label">Chế độ câu hỏi</label>
+            <div class="segmented" id="segDirection">
+              <button data-val="mixed" class="seg-active">Mặc định</button>
+              <button data-val="en2vi">A → V</button>
+              <button data-val="vi2en">V → A</button>
+              <button data-val="cloze">Điền từ</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label">Giọng đọc bản xứ</label>
+            <div class="segmented" id="segAccent">
+              <button data-val="auto" class="seg-active">Tự động</button>
+              <button data-val="en-US">Anh – Mỹ</button>
+              <button data-val="en-GB">Anh – Anh</button>
+            </div>
+            <div class="voice-picker-row">
+              <select id="voiceSelect" class="voice-select" aria-label="Chọn giọng đọc">
+                <option value="auto">Tự động chọn giọng tự nhiên nhất</option>
+              </select>
+              <button type="button" class="pill-btn voice-test-btn" id="btnTestVoice">Nghe thử</button>
+            </div>
+            <p class="voice-tip" id="voiceTip" hidden></p>
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label">Giao diện</label>
+            <div class="segmented" id="segTheme">
+              <button data-val="auto" class="seg-active">Tự động</button>
+              <button data-val="light">Sáng</button>
+              <button data-val="dark">Tối</button>
+            </div>
+          </div>
+
+          <div class="setting-list">
+            <div class="setting-row">
+              <div>
+                <div class="setting-row-title">Âm thanh phản hồi</div>
+                <div class="setting-row-sub">Hiệu ứng đúng / sai</div>
+              </div>
+              <label class="ios-switch">
+                <input type="checkbox" id="chkSfx" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-row-title">Tự phát âm cụm từ</div>
+                <div class="setting-row-sub">Đọc khi mở câu hỏi mới</div>
+              </div>
+              <label class="ios-switch">
+                <input type="checkbox" id="chkAutoSpeak" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-row-title">Tự đọc câu ví dụ</div>
+                <div class="setting-row-sub">Đọc sau khi trả lời</div>
+              </div>
+              <label class="ios-switch">
+                <input type="checkbox" id="chkAutoSpeakExample" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-row-title">Hiện nghĩa tiếng Anh</div>
+                <div class="setting-row-sub">Song ngữ Anh – Việt</div>
+              </div>
+              <label class="ios-switch">
+                <input type="checkbox" id="chkShowEnMeaning" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-row-title">Đọc chậm (0.76x)</div>
+                <div class="setting-row-sub">Nghe rõ từng âm nối</div>
+              </div>
+              <label class="ios-switch">
+                <input type="checkbox" id="chkSlowSpeak" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phrase Detail Sheet -->
+      <div class="modal-sheet" id="detailSheet" role="dialog" aria-modal="true" aria-labelledby="detailPhrase" hidden>
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+          <span class="cat-chip" id="detailCategory">Hội họp</span>
+          <button class="sheet-done-btn" data-close-sheet>Đóng</button>
+        </div>
+        <div class="sheet-body detail-sheet-body">
+          <div class="detail-top-row">
+            <div>
+              <h3 class="detail-phrase" id="detailPhrase">ahead of schedule</h3>
+              <p class="detail-ipa" id="detailIpa">/əˈhed əv ˈskedʒuːl/</p>
+            </div>
+            <button class="mini-audio-btn mini-audio-lg" id="btnDetailSpeak" aria-label="Phát âm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+          </div>
+          <p class="detail-meaning" id="detailMeaning">sớm hơn tiến độ dự kiến</p>
+          <p class="detail-meaning-en" id="detailMeaningEn">earlier than originally planned</p>
+
+          <div class="detail-example-card">
+            <div class="detail-example-header">
+              <span>Ví dụ TOEIC</span>
+              <button class="text-btn" id="btnDetailSpeakExample">Nghe câu</button>
+            </div>
+            <p class="detail-ex-en" id="detailExampleEn"></p>
+            <p class="detail-ex-vi" id="detailExampleVi"></p>
+          </div>
+
+          <div class="detail-stats-grid">
+            <div class="detail-stat">
+              <span class="ds-label">Trạng thái</span>
+              <span class="ds-val" id="dsStatus">Mới</span>
+            </div>
+            <div class="detail-stat">
+              <span class="ds-label">Đúng / Sai</span>
+              <span class="ds-val tabular" id="dsRecord">0 / 0</span>
+            </div>
+            <div class="detail-stat">
+              <span class="ds-label">Lượt tới</span>
+              <span class="ds-val tabular" id="dsNextTurn">Chờ học</span>
+            </div>
+          </div>
+
+          <button class="btn-secondary-full" id="btnPracticeThisWord">
+            Luyện ngay cụm từ này
+          </button>
+        </div>
+      </div>
+
+      <!-- Reset Confirmation Sheet -->
+      <div class="modal-sheet confirm-sheet" id="resetSheet" role="dialog" aria-modal="true" hidden>
+        <div class="sheet-grabber"></div>
+        <div class="sheet-body confirm-body">
+          <h3 class="confirm-title">Đặt lại toàn bộ dữ liệu học?</h3>
+          <p class="confirm-sub">Toàn bộ lượt học, lịch sử trả lời và mức độ ghi nhớ của 1.400 cụm từ sẽ trở về trạng thái ban đầu.</p>
+          <div class="milestone-actions">
+            <button class="btn-danger-full" id="btnConfirmResetYes">Xóa và bắt đầu lại</button>
+            <button class="btn-secondary-full" data-close-sheet>Hủy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Initial Dataset Chunk (remaining 13 categories load lazily as you learn) -->
+  <script src="data/registry.js"></script>
+  <script src="data/cat_01_meeting.js"></script>
+
+  <!-- Core Modules: IndexedDB + Native Audio + Modular App -->
+  <script src="js/db.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/scheduler.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
