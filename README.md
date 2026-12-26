@@ -60,26 +60,38 @@ Sau đó mở `http://localhost:8080`.
 ```text
 easy-vocab/
 ├── index.html                    # Khung giao diện & thứ tự nạp module
+├── manifest.webmanifest          # Cấu hình cài đặt PWA
+├── sw.js                         # Service Worker offline 100%
 ├── .github/workflows/
 │   └── deploy-pages.yml          # Tự động deploy lên GitHub Pages
-├── css/
-│   ├── base.css                  # Design tokens, Light/Dark mode, layout chung, tab bar
-│   ├── home.css                  # Màn hình Học (vòng tròn tiến độ, biểu đồ 5 cột, nút Học ngay)
-│   ├── vocab.css                 # Tab Kho từ (tìm kiếm, lọc, danh sách cuộn ảo)
-│   ├── progress.css              # Tab Tiến độ (KPI, 5 cấp, hàng chờ, 14 chủ đề, sao lưu)
-│   ├── quiz.css                  # Màn hình trắc nghiệm & bảng giải thích
-│   └── sheets.css                # Modal Cài đặt, chi tiết cụm từ, chọn giọng đọc
-├── js/
-│   ├── db.js                     # Tầng lưu trữ IndexedDB & chuẩn hóa dữ liệu sao lưu
-│   ├── audio.js                  # Engine phát âm Web Speech API & Web Audio SFX
-│   ├── state.js                  # State dùng chung, chỉ mục tìm kiếm & thống kê O(active)
-│   ├── scheduler.js              # Thuật toán lặp lại 5 cấp, tạo đáp án nhiễu & prefetch
-│   ├── render.js                 # Render màn Học, Kho từ cuộn ảo, Tiến độ & Cài đặt
-│   ├── quiz.js                   # Luồng trắc nghiệm, feedback, sao lưu & nạp IndexedDB
-│   └── app.js                    # Gắn sự kiện, bắt lỗi tập trung & khởi động app
-└── data/
-    ├── registry.js               # Danh mục 14 chủ đề, manifest ID 1–1400 & ToeicLoader
-    └── cat_01_meeting.js … cat_14_analytics.js
+├── assets/
+│   └── icons/                    # Bộ icon PNG/SVG cho iOS & Android
+├── data/
+│   ├── registry.js               # Danh mục 14 chủ đề, manifest ID 1–1400 & ToeicLoader
+│   └── cat_01_meeting.js … cat_14_analytics.js
+└── src/
+    ├── css/
+    │   ├── base.css              # Design tokens, Light/Dark mode, layout chung, tab bar
+    │   ├── home.css              # Header, Hero ring, metric pills, nút Học ngay
+    │   ├── home-chart.css        # Biểu đồ 5 cột dọc & hàng cấp độ dùng chung
+    │   ├── vocab.css             # Tab Kho từ (tìm kiếm, lọc, danh sách cuộn ảo)
+    │   ├── progress.css          # Tab Tiến độ (KPI, 5 cấp, hàng chờ, 14 chủ đề, sao lưu)
+    │   ├── quiz.css              # Màn trắc nghiệm, cloze & 4 đáp án
+    │   ├── quiz-feedback.css     # Bảng giải thích trượt lên & hiệu ứng phát âm
+    │   ├── sheets.css            # Modal shell, Cài đặt & iOS switches
+    │   └── sheets-detail.css     # Chi tiết từ, hộp xác nhận, toast, chọn giọng, thẻ PWA
+    └── js/
+        ├── db.js                 # Tầng lưu trữ IndexedDB & chuẩn hóa sao lưu
+        ├── audio.js              # Engine phát âm Web Speech API & Web Audio SFX
+        ├── state.js              # Namespace dùng chung, chỉ mục, runtime & DOM refs
+        ├── metrics.js            # Thống kê O(active), badges, theme & toast
+        ├── scheduler.js          # Chấm điểm 9 yếu tố, random Softmax & prefetch
+        ├── turn-engine.js        # Cập nhật lượt trả lời, đáp án nhiễu & chọn chiều hỏi
+        ├── render-lists.js       # Render Kho từ cuộn ảo, Tiến độ & thẻ sao lưu
+        ├── render-home.js        # Render màn Học, giọng đọc, confetti, cài đặt & tabs
+        ├── quiz.js               # Luồng trắc nghiệm, sheets, sao lưu & nạp IndexedDB
+        ├── app.js                # Gắn sự kiện, bắt lỗi tập trung & khởi động app
+        └── pwa.js                # Đăng ký Service Worker & cài đặt ứng dụng
 ```
 
 ## Đẩy code lên GitHub
