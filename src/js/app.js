@@ -64,6 +64,9 @@
 
     el.btnStartQuiz.addEventListener('click', () => openQuiz());
     el.btnGoProgress.addEventListener('click', () => switchTab('progress'));
+    if (el.homeStreakPill) {
+      el.homeStreakPill.addEventListener('click', () => switchTab('progress'));
+    }
 
     el.btnOpenSettings.addEventListener('click', () => {
       syncSettingsUI();

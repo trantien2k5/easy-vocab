@@ -211,6 +211,8 @@
     },
 
     // Home
+    homeStreakPill: $('homeStreakPill'),
+    homeStreakCount: $('homeStreakCount'),
     btnOpenSettings: $('btnOpenSettings'),
     btnStartQuiz: $('btnStartQuiz'),
     btnGoProgress: $('btnGoProgress'),

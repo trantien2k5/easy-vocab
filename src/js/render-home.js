@@ -159,6 +159,7 @@ function setActiveChip(container, selector, dataKey, value) {
 
   const lastHomeScales = [-1, -1, -1, -1, -1, -1];
   const lastHomeCounts = [-1, -1, -1, -1, -1, -1];
+  let lastHomeStreak = -1;
 
   function renderHome() {
     const c = getSummaryCounts();
@@ -177,6 +178,25 @@ function setActiveChip(container, selector, dataKey, value) {
       if (lastHomeCounts[i] !== cnt) {
         lastHomeCounts[i] = cnt;
         el[`hmCnt${i}`].textContent = cnt;
+      }
+    }
+
+    // Chuỗi streak trên header Home (0 = trung tính, 1..4 = cam ấm, >=5 = gradient lửa rực)
+    const streak = App.state.streak || 0;
+    if (el.homeStreakPill && el.homeStreakCount && lastHomeStreak !== streak) {
+      const grew = lastHomeStreak >= 0 && streak > lastHomeStreak;
+      lastHomeStreak = streak;
+      el.homeStreakCount.textContent = streak;
+      el.homeStreakPill.classList.toggle('is-lit', streak >= 1 && streak < 5);
+      el.homeStreakPill.classList.toggle('is-hot', streak >= 5);
+      const best = Math.max(streak, App.state.bestStreak || 0);
+      el.homeStreakPill.setAttribute('aria-label', `Chuỗi đúng liên tiếp: ${streak}, kỷ lục: ${best}`);
+      el.homeStreakPill.title = best > 0 ? `Chuỗi đúng: ${streak} · Kỷ lục: ${best}` : 'Chuỗi đúng liên tiếp';
+      if (grew) {
+        el.homeStreakPill.classList.remove('streak-pop');
+        requestAnimationFrame(() => {
+          if (el.homeStreakPill) el.homeStreakPill.classList.add('streak-pop');
+        });
       }
     }
 

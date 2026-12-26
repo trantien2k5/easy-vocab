@@ -52,6 +52,83 @@
   border-color: rgba(255, 255, 255, 0.09);
 }
 
+/* Home Streak Pill (compact motivating counter beside settings) */
+.streak-pill {
+  height: 36px;
+  padding: 0 11px 0 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-tertiary);
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1;
+  transition: transform 0.14s var(--ease-ios), opacity 0.14s ease;
+}
+
+.streak-pill:active {
+  transform: scale3d(0.92, 0.92, 1);
+  opacity: 0.8;
+}
+
+.streak-flame {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.streak-pill.is-lit {
+  background: rgba(255, 149, 0, 0.14);
+  border-color: rgba(255, 149, 0, 0.28);
+  color: #D96B00;
+  box-shadow: 0 3px 10px rgba(255, 149, 0, 0.16);
+}
+
+.streak-pill.is-lit .streak-flame {
+  color: #FF8A00;
+}
+
+.streak-pill.is-hot {
+  background: linear-gradient(135deg, #FF9F0A 0%, #FF5E3A 100%);
+  border-color: transparent;
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(255, 94, 58, 0.34);
+}
+
+.streak-pill.is-hot .streak-flame {
+  color: #FFF3D1;
+}
+
+.streak-pill.streak-pop {
+  animation: streakPop 0.32s var(--ease-spring);
+}
+
+@keyframes streakPop {
+  0% { transform: scale3d(1, 1, 1); }
+  45% { transform: scale3d(1.12, 1.12, 1); }
+  100% { transform: scale3d(1, 1, 1); }
+}
+
+[data-theme="dark"] .streak-pill:not(.is-lit):not(.is-hot) {
+  background: rgba(28, 28, 30, 0.94);
+  border-color: rgba(255, 255, 255, 0.09);
+  color: var(--text-tertiary);
+}
+
+[data-theme="dark"] .streak-pill.is-lit {
+  background: rgba(255, 159, 10, 0.2);
+  border-color: rgba(255, 159, 10, 0.34);
+  color: #FFB84D;
+}
+
+[data-theme="dark"] .streak-pill.is-lit .streak-flame {
+  color: #FF9F0A;
+}
+
 /* ── Home Scroll Canvas ──────────────────────────────────────────────────── */
 .home-content {
   display: flex;
