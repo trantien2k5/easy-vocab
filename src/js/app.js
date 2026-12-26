@@ -134,6 +134,7 @@
     }
     if (typeof ResizeObserver === 'function' && el.vocabListScroll) {
       const ro = new ResizeObserver(() => {
+        if (typeof App.syncVirtualMetrics === 'function') App.syncVirtualMetrics();
         if (runtime.activeTab === 'list') scheduleVirtualPaint();
       });
       ro.observe(el.vocabListScroll);

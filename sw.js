@@ -6,7 +6,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'toeic1400-cache-v2';
+const CACHE_NAME = 'toeic1400-cache-v3';
 
 const PRECACHE_ASSETS = [
   './',
@@ -57,12 +57,14 @@ const PRECACHE_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // Nạp an toàn từng file để tránh lỗi 1 tài nguyên làm hỏng toàn bộ offline cache
-    await Promise.allSettled(
-      PRECACHE_ASSETS.map((asset) =>
-        cache.add(new Request(asset, { cache: 'reload' })).catch(() => {})
-      )
-    );
+    // Chia nhỏ theo lô 6 file để không nghẽn băng thông & CPU lúc người dùng vừa mở app
+    const BATCH_SIZE = 6;
+    for (let i = 0; i < PRECACHE_ASSETS.length; i += BATCH_SIZE) {
+      const batch = PRECACHE_ASSETS.slice(i, i + BATCH_SIZE);
+      await Promise.allSettled(
+        batch.map((asset) => cache.add(asset).catch(() => {}))
+      );
+    }
     await self.skipWaiting();
   })());
 });

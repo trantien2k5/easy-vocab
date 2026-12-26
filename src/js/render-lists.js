@@ -69,6 +69,16 @@
     };
   }
 
+  // Cache kích thước khung cuộn ảo để không đọc layout mỗi frame khi scroll
+  let virtualViewH = 0;
+  let virtualListTop = 0;
+
+  function syncVirtualMetrics() {
+    if (!el.vocabListScroll || !el.vocabListContainer) return;
+    virtualViewH = el.vocabListScroll.clientHeight || 560;
+    virtualListTop = el.vocabListContainer.offsetTop || 0;
+  }
+
   function paintVirtualWindow() {
     runtime.virtualRaf = 0;
     const list = runtime.vocabFiltered;
@@ -80,9 +90,9 @@
 
     const rowH = runtime.vocabRowHeight;
     const scrollEl = el.vocabListScroll;
-    const viewH = scrollEl.clientHeight || 560;
-    const listOffsetTop = el.vocabListContainer.offsetTop || 0;
-    const relativeScrollTop = Math.max(0, scrollEl.scrollTop - listOffsetTop);
+    if (virtualViewH === 0) syncVirtualMetrics();
+    const viewH = virtualViewH || 560;
+    const relativeScrollTop = Math.max(0, scrollEl.scrollTop - virtualListTop);
 
     const startIdx = Math.max(0, Math.floor(relativeScrollTop / rowH) - VIRTUAL_OVERSCAN);
     const visibleCount = Math.ceil(viewH / rowH) + VIRTUAL_OVERSCAN * 2 + 1;
@@ -198,7 +208,8 @@
     el.vocabEmptyState.hidden = true;
     el.vocabVirtualSpacer.style.height = `${filtered.length * runtime.vocabRowHeight}px`;
 
-    // Buộc paint lại nếu đang mở tab Kho từ
+    // Cập nhật cache kích thước 1 lần trước khi paint lại
+    syncVirtualMetrics();
     paintVirtualWindow();
   }
 
@@ -336,6 +347,7 @@
 
   Object.assign(App, {
     virtualPool,
+    syncVirtualMetrics,
     paintVirtualWindow,
     scheduleVirtualPaint,
     renderVocabList,

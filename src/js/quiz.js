@@ -176,9 +176,15 @@
     }
     el.quizHintBox.hidden = true;
 
+    // Restart CSS enter animation without forced synchronous reflow (void offsetWidth)
     el.promptCard.classList.remove('card-enter');
-    void el.promptCard.offsetWidth;
-    el.promptCard.classList.add('card-enter');
+    requestAnimationFrame(() => {
+      if (runtime.questionToken === qToken) {
+        requestAnimationFrame(() => {
+          if (runtime.questionToken === qToken) el.promptCard.classList.add('card-enter');
+        });
+      }
+    });
 
     const keys = ['A', 'B', 'C', 'D'];
     el.quizOptions.innerHTML = options
@@ -278,12 +284,12 @@
 
     el.quizBody.style.paddingBottom = '330px';
     requestAnimationFrame(() => el.feedbackSheet.classList.add('open'));
-    // Tính trước câu tiếp theo khi người dùng đang đọc giải thích (0ms chuyển câu)
+    // Trì hoãn prefetch 280ms sau khi feedback sheet trượt lên xong để giữ 60fps tuyệt đối
     setTimeout(() => {
       if (runtime.quizOpen && runtime.answered && !runtime.practicePoolIds) {
         prefetchNextQuestion();
       }
-    }, 0);
+    }, 280);
   }
 
   function handleNextQuestion() {

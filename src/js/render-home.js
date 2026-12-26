@@ -150,14 +150,14 @@ function setActiveChip(container, selector, dataKey, value) {
       el.homeQueueHint.hidden = true;
     }
 
-    // Biểu đồ cột dọc 5 cấp độ thành thạo (Cấp 1 -> 5)
+    // Biểu đồ cột dọc 5 cấp độ thành thạo (Cấp 1 -> 5, GPU scaleY 60fps)
     const lv = c.levels;
     const tierTotal = lv[1] + lv[2] + lv[3] + lv[4] + lv[5];
     const maxCount = Math.max(1, lv[1], lv[2], lv[3], lv[4], lv[5]);
     for (let i = 1; i <= 5; i++) {
       const cnt = lv[i];
-      const pct = cnt > 0 && tierTotal > 0 ? Math.max(10, (cnt / maxCount) * 100) : 0;
-      el[`hmBar${i}`].style.height = `${pct}%`;
+      const scale = cnt > 0 && tierTotal > 0 ? Math.max(0.1, cnt / maxCount) : 0;
+      el[`hmBar${i}`].style.transform = `scaleY(${scale})`;
       el[`hmCnt${i}`].textContent = cnt;
     }
 
