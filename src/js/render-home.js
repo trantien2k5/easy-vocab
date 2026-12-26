@@ -63,9 +63,14 @@ function setActiveChip(container, selector, dataKey, value) {
   }
 
   // ── Confetti ──────────────────────────────────────────────────────────────
+  let confettiRaf = 0;
   function launchConfetti() {
     const canvas = el.confettiCanvas;
     if (!canvas) return;
+    if (confettiRaf) {
+      cancelAnimationFrame(confettiRaf);
+      confettiRaf = 0;
+    }
     const ctx = canvas.getContext('2d');
     const rect = el.appShell.getBoundingClientRect();
     canvas.width = rect.width;
@@ -106,10 +111,13 @@ function setActiveChip(container, selector, dataKey, value) {
         }
       });
       frame += 1;
-      if (alive > 0 && frame < 95) requestAnimationFrame(tick);
-      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (alive > 0 && frame < 95) confettiRaf = requestAnimationFrame(tick);
+      else {
+        confettiRaf = 0;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
     }
-    requestAnimationFrame(tick);
+    confettiRaf = requestAnimationFrame(tick);
   }
 
   function buildCategoryFilterChips() {
@@ -189,9 +197,17 @@ function syncSettingsUI() {
     if (tabName === 'home' && runtime.dirtyTabs.home) renderHome();
     if (tabName === 'list') {
       if (window.ToeicLoader && !window.ToeicLoader.isAllLoaded()) {
-        el.vocabResultMeta.textContent = 'Đang tải kho từ...';
-        App.ensureAllCategories().then(() => {
-          if (runtime.activeTab === 'list') { App.renderVocabList(); runtime.dirtyTabs.list = false; }
+        if (runtime.dirtyTabs.list) {
+          App.renderVocabList();
+          runtime.dirtyTabs.list = false;
+        }
+        App.ensureAllCategories().finally(() => {
+          if (runtime.activeTab === 'list') {
+            App.renderVocabList();
+            runtime.dirtyTabs.list = false;
+          } else {
+            runtime.dirtyTabs.list = true;
+          }
         });
       } else if (runtime.dirtyTabs.list) {
         App.renderVocabList();
@@ -200,8 +216,17 @@ function syncSettingsUI() {
     }
     if (tabName === 'progress') {
       if (window.ToeicLoader && !window.ToeicLoader.isAllLoaded()) {
-        App.ensureAllCategories().then(() => {
-          if (runtime.activeTab === 'progress') { App.renderProgress(); runtime.dirtyTabs.progress = false; }
+        if (runtime.dirtyTabs.progress) {
+          App.renderProgress();
+          runtime.dirtyTabs.progress = false;
+        }
+        App.ensureAllCategories().finally(() => {
+          if (runtime.activeTab === 'progress') {
+            App.renderProgress();
+            runtime.dirtyTabs.progress = false;
+          } else {
+            runtime.dirtyTabs.progress = true;
+          }
         });
       } else if (runtime.dirtyTabs.progress) {
         App.renderProgress();

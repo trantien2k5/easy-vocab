@@ -309,14 +309,17 @@
 
     // Category Mastery Bars (30 chủ đề phân nhóm thông minh theo 5 trụ cột)
     const tiers = window.TOEIC_TIERS || {};
+    const manifestMap = window.TOEIC_MANIFEST_MAP || {};
     el.catProgressList.innerHTML = Object.entries(CATEGORIES)
       .map(([key, meta]) => {
         const group = CATEGORY_GROUPS.get(key) || [];
-        const total = group.length || 1;
+        const manifestCount = manifestMap[key] ? manifestMap[key].count : 0;
+        const total = group.length || manifestCount || 1;
         let mastered = 0;
         let learning = 0;
         for (const p of group) {
           const w = App.state.words[p.id];
+          if (!w) continue;
           if (w.level >= 5) mastered += 1;
           else if (w.seen > 0) learning += 1;
         }

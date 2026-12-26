@@ -36,40 +36,68 @@
     refreshAllVisibleViews
   } = App;
 
+  let quizOpening = false;
+  let feedbackSpeakTimer = null;
+  let prefetchTimer = null;
+  const sheetCloseTimers = new WeakMap();
+
+  function clearQuizTimers() {
+    if (feedbackSpeakTimer) {
+      clearTimeout(feedbackSpeakTimer);
+      feedbackSpeakTimer = null;
+    }
+    if (prefetchTimer) {
+      clearTimeout(prefetchTimer);
+      prefetchTimer = null;
+    }
+  }
+
   async function openQuiz(forcedPhraseId = null, focusOptions = null) {
-    // Chờ nạp IndexedDB xong trước khi vào học để tránh ghi đè tiến độ cũ
-    if (!runtime.dbReady && runtime.readyPromise) {
-      await runtime.readyPromise;
-    }
-    if (AudioEngine) AudioEngine.unlock();
-    closeAllSheets();
+    if (quizOpening) return;
+    quizOpening = true;
+    try {
+      // Chờ nạp IndexedDB xong trước khi vào học để tránh ghi đè tiến độ cũ
+      if (!runtime.dbReady && runtime.readyPromise) {
+        await runtime.readyPromise;
+      }
+      if (forcedPhraseId && window.ToeicLoader && !PHRASE_MAP.has(forcedPhraseId)) {
+        await window.ToeicLoader.loadCategoryForId(forcedPhraseId);
+        if (!PHRASE_MAP.has(forcedPhraseId)) {
+          showToast('Chưa tải được cụm từ này khi ngoại tuyến.');
+          return;
+        }
+      }
+      if (AudioEngine) AudioEngine.unlock();
+      closeAllSheets();
+      clearQuizTimers();
 
-    if (focusOptions && Array.isArray(focusOptions.ids) && focusOptions.ids.length > 0) {
-      runtime.practicePoolIds = new Set(focusOptions.ids);
-      runtime.practiceLabel = focusOptions.label || 'Luyện tập trung';
-      el.quizFocusPill.textContent = runtime.practiceLabel;
-      el.quizFocusPill.hidden = false;
-    } else {
-      runtime.practicePoolIds = null;
-      runtime.practiceLabel = '';
-      el.quizFocusPill.hidden = true;
-    }
+      if (focusOptions && Array.isArray(focusOptions.ids) && focusOptions.ids.length > 0) {
+        runtime.practicePoolIds = new Set(focusOptions.ids);
+        runtime.practiceLabel = focusOptions.label || 'Luyện tập trung';
+        el.quizFocusPill.textContent = runtime.practiceLabel;
+        el.quizFocusPill.hidden = false;
+      } else {
+        runtime.practicePoolIds = null;
+        runtime.practiceLabel = '';
+        el.quizFocusPill.hidden = true;
+      }
 
-    runtime.quizOpen = true;
-    runtime.prefetchedQ = null;
-    runtime.sessionWordCounts.clear();
-    el.quizView.classList.add('open');
-    el.quizView.setAttribute('aria-hidden', 'false');
-    el.tabBar.classList.add('tab-hidden');
-    if (forcedPhraseId && window.ToeicLoader) {
-      await window.ToeicLoader.loadCategoryForId(forcedPhraseId);
+      runtime.quizOpen = true;
+      runtime.prefetchedQ = null;
+      runtime.sessionWordCounts.clear();
+      el.quizView.classList.add('open');
+      el.quizView.setAttribute('aria-hidden', 'false');
+      el.tabBar.classList.add('tab-hidden');
+      loadQuestion(forcedPhraseId);
+    } finally {
+      quizOpening = false;
     }
-    loadQuestion(forcedPhraseId);
   }
 
   function closeQuiz() {
     runtime.quizOpen = false;
     runtime.questionToken += 1;
+    clearQuizTimers();
     runtime.practicePoolIds = null;
     runtime.practiceLabel = '';
     runtime.prefetchedQ = null;
@@ -104,6 +132,7 @@
     runtime.currentQ = { phrase, direction, options };
     runtime.answered = false;
     runtime.hintShown = false;
+    clearQuizTimers();
 
     if (AudioEngine) AudioEngine.stop();
 
@@ -244,10 +273,21 @@
       }
 
       if (App.state.settings.autoSpeak) {
+        const answerToken = runtime.questionToken;
         if (direction === 'vi2en' || direction === 'cloze') {
-          setTimeout(() => AudioEngine.speakPair(phrase.phrase, phrase.example, App.state.settings, 'feedback'), 220);
+          feedbackSpeakTimer = setTimeout(() => {
+            feedbackSpeakTimer = null;
+            if (runtime.quizOpen && runtime.questionToken === answerToken && runtime.answered) {
+              AudioEngine.speakPair(phrase.phrase, phrase.example, App.state.settings, 'feedback');
+            }
+          }, 220);
         } else if (App.state.settings.autoSpeakExample) {
-          setTimeout(() => AudioEngine.speak(stripMarkers(phrase.example), { settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'feedback-ex' }), 260);
+          feedbackSpeakTimer = setTimeout(() => {
+            feedbackSpeakTimer = null;
+            if (runtime.quizOpen && runtime.questionToken === answerToken && runtime.answered) {
+              AudioEngine.speak(stripMarkers(phrase.example), { settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'feedback-ex' });
+            }
+          }, 260);
         }
       }
     }
@@ -281,8 +321,10 @@
     el.quizBody.style.paddingBottom = '330px';
     requestAnimationFrame(() => el.feedbackSheet.classList.add('open'));
     // Trì hoãn prefetch 280ms sau khi feedback sheet trượt lên xong để giữ 60fps tuyệt đối
-    setTimeout(() => {
-      if (runtime.quizOpen && runtime.answered && !runtime.practicePoolIds) {
+    const pfToken = runtime.questionToken;
+    prefetchTimer = setTimeout(() => {
+      prefetchTimer = null;
+      if (runtime.quizOpen && runtime.questionToken === pfToken && runtime.answered && !runtime.practicePoolIds) {
         prefetchNextQuestion();
       }
     }, 280);
@@ -294,29 +336,46 @@
   }
 
   // ── Sheets ────────────────────────────────────────────────────────────────
+  function clearSheetHideTimer(node) {
+    const prev = sheetCloseTimers.get(node);
+    if (prev) {
+      clearTimeout(prev);
+      sheetCloseTimers.delete(node);
+    }
+  }
+
+  function scheduleSheetHide(node, delayMs) {
+    clearSheetHideTimer(node);
+    const timer = setTimeout(() => {
+      sheetCloseTimers.delete(node);
+      if (!node.classList.contains('open')) node.hidden = true;
+    }, delayMs);
+    sheetCloseTimers.set(node, timer);
+  }
+
   function openSheet(sheetEl) {
     closeAllSheets(false);
+    clearSheetHideTimer(el.sheetBackdrop);
+    clearSheetHideTimer(sheetEl);
     runtime.activeSheet = sheetEl;
     el.sheetBackdrop.hidden = false;
     sheetEl.hidden = false;
     requestAnimationFrame(() => {
-      el.sheetBackdrop.classList.add('open');
-      sheetEl.classList.add('open');
+      if (runtime.activeSheet === sheetEl) {
+        el.sheetBackdrop.classList.add('open');
+        sheetEl.classList.add('open');
+      }
     });
   }
 
   function closeAllSheets(hideBackdrop = true) {
     [el.settingsSheet, el.detailSheet, el.resetSheet].forEach((s) => {
       s.classList.remove('open');
-      setTimeout(() => {
-        if (!s.classList.contains('open')) s.hidden = true;
-      }, 300);
+      scheduleSheetHide(s, 300);
     });
     if (hideBackdrop) {
       el.sheetBackdrop.classList.remove('open');
-      setTimeout(() => {
-        if (!el.sheetBackdrop.classList.contains('open')) el.sheetBackdrop.hidden = true;
-      }, 260);
+      scheduleSheetHide(el.sheetBackdrop, 260);
     }
     runtime.activeSheet = null;
   }

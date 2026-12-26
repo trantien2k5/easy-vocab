@@ -127,7 +127,8 @@
       added += 1;
     }
     if (added > 0) {
-      for (const p of PHRASES) {
+      // Chỉ cập nhật quan hệ exclude hai chiều cho các cụm mới nạp (O(added), tránh quét lại O(N^2))
+      for (const p of newList) {
         if (Array.isArray(p.exclude) && p.exclude.length > 0) {
           if (!BIDIR_EXCLUDE.has(p.id)) BIDIR_EXCLUDE.set(p.id, new Set());
           for (const exId of p.exclude) {

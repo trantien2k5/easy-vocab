@@ -26,6 +26,8 @@
   let keepAliveTimer = null;
   let activeTag = null;
   let speakSeq = 0;
+  let pairTimer = null;
+  let speakStartTimer = null;
 
   function isOffline() {
     return typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -188,6 +190,14 @@
       clearTimeout(keepAliveTimer);
       keepAliveTimer = null;
     }
+    if (pairTimer) {
+      clearTimeout(pairTimer);
+      pairTimer = null;
+    }
+    if (speakStartTimer) {
+      clearTimeout(speakStartTimer);
+      speakStartTimer = null;
+    }
   }
 
   function setSpeaking(isSpeaking, tag = null) {
@@ -261,7 +271,8 @@
       setSpeaking(false, null);
     };
 
-    setTimeout(() => {
+    speakStartTimer = setTimeout(() => {
+      speakStartTimer = null;
       if (seq !== speakSeq) return;
       try {
         window.speechSynthesis.speak(utter);
@@ -289,13 +300,17 @@
 
   function speakPair(phrase, example, settings, tag = 'feedback') {
     if (!phrase) return;
+    const pairSeq = speakSeq + 1;
     speak(phrase, {
       settings,
       slow: !!settings?.slowSpeak,
       tag,
       onEnd: () => {
+        if (pairSeq !== speakSeq) return;
         if (example && settings?.autoSpeakExample) {
-          setTimeout(() => {
+          pairTimer = setTimeout(() => {
+            pairTimer = null;
+            if (pairSeq !== speakSeq) return;
             speak(example, { settings, slow: !!settings?.slowSpeak, tag: `${tag}-ex` });
           }, 260);
         }

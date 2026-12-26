@@ -155,11 +155,12 @@ function applyTurnAnswer(phraseId, isCorrect, direction) {
     const samePosPool = POS_GROUPS.get(target.pos);
     const scanPool = samePosPool && samePosPool.length >= 24 ? samePosPool : PHRASES;
 
+    const targetMeaningNorm = String(target.meaning || '').toLowerCase().trim();
     const candidates = [];
     for (const p of scanPool) {
       if (p.id === target.id) continue;
       if (excluded && excluded.has(p.id)) continue;
-      if (p.meaning === target.meaning) continue;
+      if (String(p.meaning || '').toLowerCase().trim() === targetMeaningNorm) continue;
 
       let score = Math.random() * 2.8;
       if (p.pos === target.pos) score += 10;
@@ -172,7 +173,7 @@ function applyTurnAnswer(phraseId, isCorrect, direction) {
       for (const p of PHRASES) {
         if (p.id === target.id || p.pos === target.pos) continue;
         if (excluded && excluded.has(p.id)) continue;
-        if (p.meaning === target.meaning) continue;
+        if (String(p.meaning || '').toLowerCase().trim() === targetMeaningNorm) continue;
         candidates.push({ p, score: Math.random() * 2.8 });
       }
     }
@@ -203,6 +204,9 @@ function applyTurnAnswer(phraseId, isCorrect, direction) {
         return (App.state.turn + wordState.seen) % 2 === 0 ? 'cloze' : 'en2vi';
       }
       if (wordState.level === 1) return 'en2vi';
+      if (wordState.level === 3) {
+        return (App.state.turn + wordState.seen) % 2 === 0 ? 'vi2en' : 'cloze';
+      }
       return (App.state.turn + wordState.seen) % 2 === 0 ? 'cloze' : 'en2vi';
     }
 

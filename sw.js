@@ -1,12 +1,12 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    TOEIC 1400 — Offline Service Worker (100% relative paths for GH Pages / root)
-   - Pre-cache toàn bộ app shell, CSS, JS, icon & đủ 14 chủ đề (1.400 cụm từ).
+   - Pre-cache toàn bộ app shell, CSS, JS, icon & đủ 30 chủ đề (3.000 cụm từ).
    - Chiến lược Stale-While-Revalidate: mở tức thì 0ms, tự làm mới ngầm khi có mạng.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 'use strict';
 
-const CACHE_NAME = 'toeic1400-cache-v7';
+const CACHE_NAME = 'toeic1400-cache-v8';
 
 const PRECACHE_ASSETS = [
   './',

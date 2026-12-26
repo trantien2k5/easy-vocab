@@ -175,13 +175,39 @@
       }
     }
 
-    // 2. Gom cuốn chiếu tối đa 24 từ mới chưa học (không duyệt hết 1.400)
-    for (const p of PHRASES) {
-      if (p.id === App.state.lastPhraseId) continue;
-      const w = App.state.words[p.id];
-      if (w && w.seen === 0) {
-        unseen.push(p);
-        if (unseen.length >= 24) break;
+    // 2. Gom cuốn chiếu đa dạng tối đa 24 từ mới chưa học trải đều các chủ đề đã tải
+    const catEntries = App.CATEGORY_GROUPS ? Array.from(App.CATEGORY_GROUPS.entries()) : [];
+    const catSeenCounts = catEntries.length > 1 ? getCategorySeenCounts() : null;
+    if (catEntries.length > 1 && catSeenCounts) {
+      catEntries.sort((a, b) => (catSeenCounts[a[0]] || 0) - (catSeenCounts[b[0]] || 0));
+      let round = 0;
+      const perCatCursors = catEntries.map(() => 0);
+      while (unseen.length < 24 && round < 4) {
+        let addedInRound = 0;
+        for (let ci = 0; ci < catEntries.length && unseen.length < 24; ci++) {
+          const group = catEntries[ci][1];
+          while (perCatCursors[ci] < group.length) {
+            const p = group[perCatCursors[ci]++];
+            if (p.id === App.state.lastPhraseId) continue;
+            const w = App.state.words[p.id];
+            if (w && w.seen === 0) {
+              unseen.push(p);
+              addedInRound += 1;
+              break;
+            }
+          }
+        }
+        if (addedInRound === 0) break;
+        round += 1;
+      }
+    } else {
+      for (const p of PHRASES) {
+        if (p.id === App.state.lastPhraseId) continue;
+        const w = App.state.words[p.id];
+        if (w && w.seen === 0) {
+          unseen.push(p);
+          if (unseen.length >= 24) break;
+        }
       }
     }
 
@@ -195,8 +221,8 @@
         .map((p) => ({ p, score: computeReviewPriority(p, App.state.words[p.id], nextTurn) }))
         .sort((a, b) => b.score - a.score || a.p.id - b.p.id);
 
-    // 0. Đảm bảo nhịp mở từ mới đều (chống kẹt ở vài từ khó khi vẫn còn từ mới)
-    if (unseen.length > 0 && App.state.turnsSinceNew >= 3 && activeLearningCount < 28 && dueNormal.length < 24) {
+    // 0. Đảm bảo nhịp mở từ mới đều (không bị kẹt mãi ở một nhóm từ khó dù còn hàng nghìn từ mới)
+    if (unseen.length > 0 && App.state.turnsSinceNew >= 3) {
       return pickWeightedUnseen(unseen, true);
     }
 
@@ -214,7 +240,7 @@
       return weightedRandomPick(sortByPriority(dueUrgent), 6, 5.5);
     }
 
-    // 2. Cân bằng ôn tập vs mở từ mới (giữ tối đa ~24 từ đang học dở)
+    // 2. Cân bằng ôn tập vs mở từ mới
     if (dueNormal.length > 0) {
       const ranked = sortByPriority(dueNormal);
       const topOverdue = nextTurn - App.state.words[ranked[0].p.id].nextDueTurn;
