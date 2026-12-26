@@ -73,6 +73,26 @@
       openSheet(el.settingsSheet);
     });
 
+    // Settings sub-view navigation (Kho từ & Tiến độ tucked inside Cài đặt)
+    if (el.btnSettingOpenList) {
+      el.btnSettingOpenList.addEventListener('click', () => {
+        closeAllSheets();
+        switchTab('list');
+      });
+    }
+    if (el.btnSettingOpenProgress) {
+      el.btnSettingOpenProgress.addEventListener('click', () => {
+        closeAllSheets();
+        switchTab('progress');
+      });
+    }
+    if (el.btnListBack) {
+      el.btnListBack.addEventListener('click', () => switchTab(runtime.lastMainTab || 'home'));
+    }
+    if (el.btnProgressBack) {
+      el.btnProgressBack.addEventListener('click', () => switchTab(runtime.lastMainTab || 'home'));
+    }
+
     // Search & Filters (debounce nhẹ 70ms + cuộn ảo 60fps)
     el.vocabSearch.addEventListener('input', (e) => {
       runtime.searchQuery = e.target.value;
@@ -324,6 +344,7 @@
       }
       runtime.recentOutcomes = [];
       runtime.weakestCatKey = null;
+      runtime.dailyStreak = { count: 0, best: 0, lastDate: '' };
       runtime.activeWordIds.clear();
       runtime.savedWordsById.clear();
       runtime.sessionWordCounts.clear();
@@ -346,6 +367,9 @@
       if (e.key === 'Escape') {
         if (runtime.activeSheet) closeAllSheets();
         else if (runtime.quizOpen) closeQuiz();
+        else if (runtime.activeTab === 'list' || runtime.activeTab === 'progress') {
+          switchTab(runtime.lastMainTab || 'home');
+        }
         return;
       }
       if (!runtime.quizOpen || runtime.activeSheet) return;
@@ -385,6 +409,7 @@
     buildCategoryFilterChips();
     applyTheme();
     bindEvents();
+    if (typeof App.bindExamEvents === 'function') App.bindExamEvents();
 
     if (AudioEngine) {
       AudioEngine.onVoicesReady(() => {
@@ -394,6 +419,7 @@
 
     // Render nhanh ngay lần đầu với chỉ 1 file dữ liệu (~27 KB), tải cuốn chiếu phần còn lại khi cần
     refreshAllVisibleViews();
+    if (typeof App.hydrateExam === 'function') App.hydrateExam();
     runtime.readyPromise = hydrateFromIndexedDB();
     await runtime.readyPromise;
     applyTheme();

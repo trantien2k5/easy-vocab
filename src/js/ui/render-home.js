@@ -159,7 +159,9 @@ function setActiveChip(container, selector, dataKey, value) {
 
   const lastHomeScales = [-1, -1, -1, -1, -1, -1];
   const lastHomeCounts = [-1, -1, -1, -1, -1, -1];
-  let lastHomeStreak = -1;
+  let lastHomeStreakKey = '';
+  let lastHomeStreakCount = -1;
+  let lastHomeStreakHydrated = false;
 
   function renderHome() {
     const c = getSummaryCounts();
@@ -181,22 +183,35 @@ function setActiveChip(container, selector, dataKey, value) {
       }
     }
 
-    // Chuỗi streak trên header Home (0 = trung tính, 1..4 = cam ấm, >=5 = gradient lửa rực)
-    const streak = App.state.streak || 0;
-    if (el.homeStreakPill && el.homeStreakCount && lastHomeStreak !== streak) {
-      const grew = lastHomeStreak >= 0 && streak > lastHomeStreak;
-      lastHomeStreak = streak;
-      el.homeStreakCount.textContent = streak;
-      el.homeStreakPill.classList.toggle('is-lit', streak >= 1 && streak < 5);
-      el.homeStreakPill.classList.toggle('is-hot', streak >= 5);
-      const best = Math.max(streak, App.state.bestStreak || 0);
-      el.homeStreakPill.setAttribute('aria-label', `Chuỗi đúng liên tiếp: ${streak}, kỷ lục: ${best}`);
-      el.homeStreakPill.title = best > 0 ? `Chuỗi đúng: ${streak} · Kỷ lục: ${best}` : 'Chuỗi đúng liên tiếp';
-      if (grew) {
-        el.homeStreakPill.classList.remove('streak-pop');
-        requestAnimationFrame(() => {
-          if (el.homeStreakPill) el.homeStreakPill.classList.add('streak-pop');
-        });
+    // Chuỗi streak NGÀY trên header Home (0 = trung tính, chờ học hôm nay = viền nét cam, 1..4 = cam ấm, >=5 = lửa rực)
+    if (el.homeStreakPill && el.homeStreakCount && typeof App.getEffectiveDailyStreak === 'function') {
+      const ds = App.getEffectiveDailyStreak();
+      const key = `${ds.count}|${ds.best}|${ds.doneToday ? 1 : 0}`;
+      if (lastHomeStreakKey !== key) {
+        const grew = lastHomeStreakHydrated && ds.doneToday && ds.count > lastHomeStreakCount;
+        lastHomeStreakKey = key;
+        lastHomeStreakCount = ds.count;
+        if (runtime.dbReady) lastHomeStreakHydrated = true;
+
+        el.homeStreakCount.textContent = ds.count;
+        el.homeStreakPill.classList.toggle('is-pending', ds.count > 0 && !ds.doneToday);
+        el.homeStreakPill.classList.toggle('is-lit', ds.doneToday && ds.count >= 1 && ds.count < 5);
+        el.homeStreakPill.classList.toggle('is-hot', ds.doneToday && ds.count >= 5);
+
+        const statusText = ds.doneToday
+          ? `Chuỗi ${ds.count} ngày liên tiếp (đã học hôm nay)`
+          : (ds.count > 0
+              ? `Chuỗi ${ds.count} ngày — học 1 câu hôm nay để giữ chuỗi`
+              : 'Học 1 câu để bắt đầu chuỗi ngày');
+        el.homeStreakPill.setAttribute('aria-label', `${statusText}. Kỷ lục: ${ds.best} ngày`);
+        el.homeStreakPill.title = ds.best > 0 ? `${statusText} · Kỷ lục: ${ds.best} ngày` : statusText;
+
+        if (grew) {
+          el.homeStreakPill.classList.remove('streak-pop');
+          requestAnimationFrame(() => {
+            if (el.homeStreakPill) el.homeStreakPill.classList.add('streak-pop');
+          });
+        }
       }
     }
 
@@ -220,6 +235,9 @@ function syncSettingsUI() {
     el.chkShowEnMeaning.checked = !!App.state.settings.showEnglishMeaning;
     el.chkSlowSpeak.checked = !!App.state.settings.slowSpeak;
     el.btnQuizAudioToggle.classList.toggle('sound-muted', !App.state.settings.sfx);
+    if (el.settingProgressMeta) {
+      el.settingProgressMeta.textContent = `Lượt ${App.state.turn}`;
+    }
     populateVoiceDropdown();
   }
 
@@ -232,6 +250,7 @@ function syncSettingsUI() {
     runtime.dirtyTabs.list = true;
     runtime.dirtyTabs.progress = true;
     if (runtime.activeTab === 'home') renderHome();
+    else if (runtime.activeTab === 'exam' && typeof App.renderExamHome === 'function') App.renderExamHome();
     else if (runtime.activeTab === 'list') { App.renderVocabList(); runtime.dirtyTabs.list = false; }
     else if (runtime.activeTab === 'progress') { App.renderProgress(); runtime.dirtyTabs.progress = false; }
     syncSettingsUI();
@@ -240,17 +259,22 @@ function syncSettingsUI() {
   // ── Tabs (chỉ render lại khi dữ liệu thực sự thay đổi -> chuyển tab 0ms) ──
   function switchTab(tabName) {
     if (!el.views[tabName]) return;
+    const isSubView = tabName === 'list' || tabName === 'progress';
+    if (!isSubView) runtime.lastMainTab = tabName;
     runtime.activeTab = tabName;
     Object.entries(el.views).forEach(([name, node]) => {
       node.classList.toggle('view-active', name === tabName);
     });
+    const navTab = isSubView ? (runtime.lastMainTab || 'home') : tabName;
     el.tabBar.querySelectorAll('.tab-item').forEach((btn) => {
-      const isAct = btn.dataset.tab === tabName;
+      const isAct = btn.dataset.tab === navTab;
       btn.classList.toggle('tab-active', isAct);
       if (isAct) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
     });
+    el.tabBar.classList.toggle('tab-hidden', isSubView);
     if (tabName === 'home' && runtime.dirtyTabs.home) renderHome();
+    if (tabName === 'exam' && typeof App.renderExamHome === 'function') App.renderExamHome();
     if (tabName === 'list') {
       if (window.ToeicLoader && !window.ToeicLoader.isAllLoaded()) {
         if (runtime.dirtyTabs.list) {

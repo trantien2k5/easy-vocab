@@ -1,0 +1,386 @@
+/* ═══ English 3000 — Subview Back Header, Settings Nav & Exam Tab ═══ */
+
+/* ── Subview Back Bar (Kho từ & Tiến độ opened from Cài đặt) ─────────────── */
+.subview-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.subview-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.subview-back-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  flex-shrink: 0;
+  transition: transform 0.14s var(--ease-ios), opacity 0.14s ease;
+}
+
+.subview-back-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.subview-back-btn:active {
+  transform: scale3d(0.92, 0.92, 1);
+  opacity: 0.78;
+}
+
+[data-theme="dark"] .subview-back-btn {
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+.subview-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+/* When inside Settings sub-view (list/progress), fill full height cleanly */
+.subview-mode .view-scroll {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 26px);
+}
+
+/* ── Settings Navigation Rows (Kho từ & Tiến độ inside Cài đặt) ──────────── */
+.setting-nav-row {
+  width: 100%;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  position: relative;
+  transition: transform 0.12s var(--ease-ios), opacity 0.12s ease;
+}
+
+.setting-nav-row + .setting-nav-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 56px;
+  right: 0;
+  height: 0.5px;
+  background: var(--sep);
+}
+
+.setting-nav-row:active {
+  opacity: 0.74;
+  transform: scale3d(0.99, 0.99, 1);
+}
+
+.setting-nav-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.setting-nav-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.setting-nav-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.nav-icon-teal {
+  background: rgba(0, 199, 190, 0.16);
+  color: #008B84;
+}
+
+.nav-icon-indigo {
+  background: rgba(88, 86, 214, 0.15);
+  color: var(--indigo);
+}
+
+[data-theme="dark"] .nav-icon-teal {
+  background: rgba(100, 210, 255, 0.2);
+  color: #64D2FF;
+}
+
+[data-theme="dark"] .nav-icon-indigo {
+  background: rgba(125, 122, 255, 0.22);
+  color: #9B99FF;
+}
+
+.setting-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.setting-nav-right svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ── Exam Tab (#view-exam) — Minimal Matching Home ───────────────────────── */
+#view-exam {
+  background:
+    radial-gradient(105% 50% at 85% -6%, rgba(88, 86, 214, 0.13) 0%, rgba(88, 86, 214, 0) 60%),
+    radial-gradient(85% 42% at 8% 18%, rgba(0, 122, 255, 0.11) 0%, rgba(0, 122, 255, 0) 58%),
+    var(--bg-app);
+}
+
+[data-theme="dark"] #view-exam {
+  background:
+    radial-gradient(105% 50% at 85% -6%, rgba(94, 92, 230, 0.2) 0%, rgba(94, 92, 230, 0) 58%),
+    radial-gradient(85% 42% at 8% 18%, rgba(10, 132, 255, 0.16) 0%, rgba(10, 132, 255, 0) 56%),
+    var(--bg-app);
+}
+
+.exam-home-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 8px;
+}
+
+.exam-home-content > * {
+  flex-shrink: 0;
+}
+
+.exam-summary-card {
+  padding: 20px 18px 18px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+[data-theme="dark"] .exam-summary-card {
+  background: rgba(28, 28, 30, 0.94);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.exam-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.exam-kpi {
+  background: var(--bg-app);
+  border-radius: 15px;
+  padding: 12px 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+[data-theme="dark"] .exam-kpi {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.exam-kpi-num {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.exam-kpi-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.exam-parts-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.exam-part-chip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.12s var(--ease-ios), opacity 0.12s ease;
+}
+
+.exam-part-chip:active {
+  transform: scale3d(0.95, 0.95, 1);
+  opacity: 0.78;
+}
+
+.exam-part-chip.chip-active {
+  background: var(--blue);
+  color: #FFFFFF;
+}
+
+.exam-part-chip span {
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-tests-strip {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.exam-tests-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.exam-test-chip {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--bg-app);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 650;
+  transition: transform 0.12s var(--ease-ios), opacity 0.12s ease;
+}
+
+.exam-test-chip:active {
+  transform: scale3d(0.95, 0.95, 1);
+  opacity: 0.78;
+}
+
+.exam-test-chip.chip-active {
+  background: var(--text-primary);
+  color: var(--bg-app);
+}
+
+.exam-source-note {
+  margin: -4px 4px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+.exam-utility-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: -2px;
+}
+
+/* ── Fullscreen Exam Runner Overlay ──────────────────────────────────────── */
+.exam-passage-card {
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  text-align: left;
+}
+
+[data-theme="dark"] .exam-passage-card {
+  background: rgba(28, 28, 30, 0.94);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.exam-passage-title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--blue);
+}
+
+.exam-passage-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.56;
+  color: var(--text-primary);
+  white-space: pre-line;
+}
+
+.exam-question-card {
+  padding: 20px 18px;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.exam-question-text {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.46;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.exam-audio-row {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.exam-counter-pill {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="dark"] .exam-counter-pill {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.exam-explanation {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.exam-answer-line {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--blue);
+}

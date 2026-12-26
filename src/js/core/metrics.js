@@ -207,6 +207,46 @@
     toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2300);
   }
 
+  // ── Daily Study Streak (UI badge only; SRS scheduler stays 100% turn-based) ──
+  function getLocalDateKey(offsetDays = 0) {
+    const d = new Date();
+    if (offsetDays) d.setDate(d.getDate() + offsetDays);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function getEffectiveDailyStreak() {
+    const ds = runtime.dailyStreak || { count: 0, best: 0, lastDate: '' };
+    const today = getLocalDateKey(0);
+    const yesterday = getLocalDateKey(-1);
+    const best = Number.isFinite(ds.best) ? ds.best : 0;
+    if (ds.lastDate === today) {
+      return { count: Math.max(0, ds.count || 0), best, doneToday: true };
+    }
+    if (ds.lastDate === yesterday) {
+      return { count: Math.max(0, ds.count || 0), best, doneToday: false };
+    }
+    return { count: 0, best, doneToday: false };
+  }
+
+  function recordDailyActivity() {
+    const today = getLocalDateKey(0);
+    const yesterday = getLocalDateKey(-1);
+    const cur = runtime.dailyStreak || { count: 0, best: 0, lastDate: '' };
+    if (cur.lastDate === today) return false;
+
+    const nextCount = cur.lastDate === yesterday ? (cur.count || 0) + 1 : 1;
+    const nextBest = Math.max(cur.best || 0, nextCount);
+    runtime.dailyStreak = { count: nextCount, best: nextBest, lastDate: today };
+    runtime.dirtyTabs.home = true;
+    if (App.DB) {
+      App.DB.setMeta('daily_streak', { ...runtime.dailyStreak });
+    }
+    return true;
+  }
+
   // ── Theme ─────────────────────────────────────────────────────────────────
   const darkMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
@@ -257,6 +297,8 @@
     getWeakestCategory,
     getWordBadge,
     showToast,
+    getEffectiveDailyStreak,
+    recordDailyActivity,
     applyTheme,
     registerPhrases,
     ensureAllCategories

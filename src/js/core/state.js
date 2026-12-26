@@ -147,6 +147,7 @@
   // Runtime UI state
   const runtime = {
     activeTab: 'home',
+    lastMainTab: 'home',
     vocabFilter: 'all',
     vocabCatFilter: 'all',
     vocabFiltered: [],
@@ -167,6 +168,7 @@
     dirtyTabs: { home: true, list: true, progress: true },
     recentOutcomes: [],
     weakestCatKey: null,
+    dailyStreak: { count: 0, best: 0, lastDate: '' },
     detailPhraseId: null,
     activeSheet: null,
     practicePoolIds: null, // null = học thích ứng toàn bộ 1.000 cụm; Set = luyện tập trung
@@ -203,12 +205,52 @@
     toast: $('toast'),
     confettiCanvas: $('confettiCanvas'),
     importFileInput: $('importFileInput'),
+    examImportInput: $('examImportInput'),
     tabBar: $('tabBar'),
     views: {
       home: $('view-home'),
+      exam: $('view-exam'),
       list: $('view-list'),
       progress: $('view-progress')
     },
+
+    // Subview Back & Settings Nav
+    btnListBack: $('btnListBack'),
+    btnProgressBack: $('btnProgressBack'),
+    btnSettingOpenList: $('btnSettingOpenList'),
+    btnSettingOpenProgress: $('btnSettingOpenProgress'),
+    settingProgressMeta: $('settingProgressMeta'),
+
+    // Exam Tab & Runner
+    btnExamSettings: $('btnExamSettings'),
+    examDoneCount: $('examDoneCount'),
+    examAccText: $('examAccText'),
+    examBankCount: $('examBankCount'),
+    examPartsStrip: $('examPartsStrip'),
+    examTestsStrip: $('examTestsStrip'),
+    btnStartExam: $('btnStartExam'),
+    examSourceNote: $('examSourceNote'),
+    btnImportExamJson: $('btnImportExamJson'),
+    examView: $('view-exam-quiz'),
+    btnExitExam: $('btnExitExam'),
+    examCounter: $('examCounter'),
+    btnExamSpeakTop: $('btnExamSpeakTop'),
+    examBody: $('examBody'),
+    examPassageCard: $('examPassageCard'),
+    examPassageTitle: $('examPassageTitle'),
+    examPassageText: $('examPassageText'),
+    examPartPill: $('examPartPill'),
+    examQuestionText: $('examQuestionText'),
+    examAudioRow: $('examAudioRow'),
+    btnExamSpeak: $('btnExamSpeak'),
+    btnExamSpeakSlow: $('btnExamSpeakSlow'),
+    examOptions: $('examOptions'),
+    examFeedbackSheet: $('examFeedbackSheet'),
+    examFeedbackIcon: $('examFeedbackIcon'),
+    examFeedbackVerdict: $('examFeedbackVerdict'),
+    examAnswerLine: $('examAnswerLine'),
+    examExplanation: $('examExplanation'),
+    btnExamNext: $('btnExamNext'),
 
     // Home
     homeStreakPill: $('homeStreakPill'),

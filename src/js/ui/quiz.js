@@ -115,7 +115,8 @@
     el.feedbackSheet.classList.remove('open', 'is-correct', 'is-wrong');
     el.quizView.classList.remove('open');
     el.quizView.setAttribute('aria-hidden', 'true');
-    el.tabBar.classList.remove('tab-hidden');
+    const isSubView = runtime.activeTab === 'list' || runtime.activeTab === 'progress';
+    el.tabBar.classList.toggle('tab-hidden', isSubView);
     if (AudioEngine) AudioEngine.stop();
     refreshAllVisibleViews();
   }
@@ -253,6 +254,7 @@
     const { phrase, direction } = runtime.currentQ;
     const isCorrect = selectedId === phrase.id;
     const result = applyTurnAnswer(phrase.id, isCorrect, direction);
+    if (typeof App.recordDailyActivity === 'function') App.recordDailyActivity();
 
     el.quizOptions.querySelectorAll('.option-btn').forEach((btn) => {
       const id = Number(btn.dataset.optId);
@@ -418,7 +420,7 @@
     el.detailExampleVi.textContent = p.exampleVi;
     el.dsStatus.textContent = badge.text;
     el.dsRecord.textContent = `${w.correct} / ${w.wrong}`;
-    el.dsNextTurn.textContent = w.seen === 0 ? 'Chờ học' : (w.nextDueTurn <= App.state.turn + 1 ? 'Lượt tới' : `#${w.nextDueTurn}`);
+    el.dsNextTurn.textContent = w.seen === 0 ? 'Chờ học' : (w.nextDueTurn <= App.state.turn + 1 ? 'Lượt tới' : `Lượt ${w.nextDueTurn}`);
 
     openSheet(el.detailSheet);
   }
@@ -468,13 +470,14 @@
   async function hydrateFromIndexedDB() {
     if (!DB) return;
     await DB.open();
-    const [savedProgress, savedSettings, savedWords, savedRecentHistory] = await Promise.all([
+    const [savedProgress, savedSettings, savedWords, savedRecentHistory, savedDailyStreak] = await Promise.all([
       DB.getMeta('progress'),
       DB.getMeta('settings'),
       DB.getAllWords(),
       typeof DB.getRecentHistory === 'function'
         ? DB.getRecentHistory(20)
-        : (typeof DB.getAllHistory === 'function' ? DB.getAllHistory() : Promise.resolve([]))
+        : (typeof DB.getAllHistory === 'function' ? DB.getAllHistory() : Promise.resolve([])),
+      DB.getMeta('daily_streak')
     ]);
 
     const next = {
@@ -522,6 +525,16 @@
       runtime.recentOutcomes = sortedHist.slice(-20).map((h) => (h.isCorrect ? 1 : 0));
     } else {
       runtime.recentOutcomes = [];
+    }
+
+    if (savedDailyStreak && typeof savedDailyStreak === 'object') {
+      runtime.dailyStreak = {
+        count: Number.isFinite(savedDailyStreak.count) ? Math.max(0, savedDailyStreak.count) : 0,
+        best: Number.isFinite(savedDailyStreak.best) ? Math.max(0, savedDailyStreak.best) : 0,
+        lastDate: typeof savedDailyStreak.lastDate === 'string' ? savedDailyStreak.lastDate : ''
+      };
+    } else {
+      runtime.dailyStreak = { count: 0, best: 0, lastDate: '' };
     }
 
     invalidateMetricsCache();

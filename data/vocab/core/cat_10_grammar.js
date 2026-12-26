@@ -6,7 +6,7 @@ window.registerToeicCategory('grammar', [
   ['as soon as possible', '/æz suːn æz ˈpɒsəbəl/', 'càng sớm càng tốt không trì hoãn', 'with the least possible delay', 'prep', 'Please return the contract {{as soon as possible}}.', 'Vui lòng gửi lại hợp đồng càng sớm càng tốt.'],
   ['due to', '/djuː tuː/', 'bởi vì, do nguyên nhân nào đó', 'because of or caused by something', 'prep', 'Class paused {{due to}} heavy snow.', 'Lớp tạm nghỉ do tuyết rơi dày.'],
   ['in addition to', '/ɪn əˈdɪʃən tuː/', 'bên cạnh đó, ngoài ra còn có', 'besides or along with another thing', 'prep', '{{In addition to}} English, she knows Korean.', 'Ngoài tiếng Anh, cô ấy biết tiếng Hàn.'],
-  ['with regard to', '/wɪð rɪˈɡɑːrd tuː/', 'liên quan đến, về vấn đề cụ thể', 'concerning or about a particular topic', 'prep', 'I write {{with regard to}} order #402.', 'Tôi viết liên quan đến đơn hàng số 402.'],
+  ['with regard to', '/wɪð rɪˈɡɑːrd tuː/', 'liên quan đến, về vấn đề cụ thể', 'concerning or about a particular topic', 'prep', 'I write {{with regard to}} order 402.', 'Tôi viết liên quan đến đơn hàng số 402.'],
   ['in accordance with', '/ɪn əˈkɔːrdəns wɪð/', 'theo đúng quy định hay luật pháp', 'following or matching an official rule', 'prep', 'Pay follows {{in accordance with}} policy.', 'Tiền lương chi trả theo đúng chính sách.', ['abide by', 'comply with']],
   ['at least', '/æt liːst/', 'ít nhất, mức tối thiểu cần đạt', 'not less than the stated minimum', 'prep', 'Applicants need {{at least}} two years’ experience.', 'Ứng viên cần ít nhất hai năm kinh nghiệm.'],
   ['by means of', '/baɪ miːnz əv/', 'bằng cách, thông qua phương tiện', 'using a particular method or tool', 'prep', 'Pay {{by means of}} card or online transfer.', 'Thanh toán bằng thẻ hoặc chuyển khoản online.'],

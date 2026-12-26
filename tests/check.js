@@ -123,10 +123,21 @@ function jaccard(a, b) {
   return inter / (a.size + b.size - inter);
 }
 
-// ── Workspace Inventory ─────────────────────────────────────────────────────
-const cssFiles = fs.readdirSync(path.join(ROOT, 'src/css')).filter((f) => f.endsWith('.css')).sort();
-const jsFiles = fs.readdirSync(path.join(ROOT, 'src/js')).filter((f) => f.endsWith('.js')).sort();
-const dataFiles = fs.readdirSync(path.join(ROOT, 'data')).filter((f) => f.endsWith('.js')).sort();
+// ── Workspace Inventory (recursive for organized subfolders) ────────────────
+function walkFiles(relDir, extRe, rootLen = relDir.length + 1) {
+  const out = [];
+  const full = path.join(ROOT, relDir);
+  if (!fs.existsSync(full)) return out;
+  for (const entry of fs.readdirSync(full, { withFileTypes: true })) {
+    const childRel = path.posix.join(relDir.replace(/\\/g, '/'), entry.name);
+    if (entry.isDirectory()) out.push(...walkFiles(childRel, extRe, rootLen));
+    else if (extRe.test(entry.name)) out.push(childRel.slice(rootLen));
+  }
+  return out.sort();
+}
+const cssFiles = walkFiles('src/css', /\.css$/);
+const jsFiles = walkFiles('src/js', /\.js$/);
+const dataFiles = walkFiles('data', /\.js$/);
 const iconFiles = fs.readdirSync(path.join(ROOT, 'assets/icons')).filter((f) => /\.(png|svg)$/i.test(f)).sort();
 const html = readRel('index.html');
 const htmlIdList = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
@@ -216,8 +227,8 @@ runSection('Static & Security', () => {
   check('Zero orphaned src/css files', cssFiles.every((f) => linkSet.has(`src/css/${f}`)), cssFiles.filter((f) => !linkSet.has(`src/css/${f}`)).join(', '));
 
   // Cross-file DOM ID & el.* property verification (catches typos like el.quizPromtMain!)
-  const stateJs = readRel('src/js/state.js');
-  const pwaJs = readRel('src/js/pwa.js');
+  const stateJs = readRel('src/js/core/state.js');
+  const pwaJs = readRel('src/js/core/pwa.js');
   const missingDomIds = [
     ...[...stateJs.matchAll(/\$\('([^']+)'\)/g)].map((m) => `state.js:#${m[1]}`),
     ...[...pwaJs.matchAll(/getElementById\('([^']+)'\)/g)].map((m) => `pwa.js:#${m[1]}`)
@@ -231,7 +242,7 @@ runSection('Static & Security', () => {
   }
   const badElRefs = [];
   for (const f of jsFiles) {
-    if (f === 'state.js') continue;
+    if (f.endsWith('state.js')) continue;
     const code = stripJsComments(readRel(`src/js/${f}`));
     for (const m of code.matchAll(/\bel\.([a-zA-Z0-9_]+)\b/g)) {
       if (!definedElProps.has(m[1])) badElRefs.push(`${f}:el.${m[1]}`);
@@ -259,7 +270,7 @@ runSection('Static & Security', () => {
     if (/\b(eval\s*\(|new\s+Function|document\.write)\b/.test(code)) securityHits.push(f);
     if (/\b(localStorage|sessionStorage)\b/.test(code)) storageHits.push(f);
     if (/^\s*var\s+/m.test(code)) varLeaks.push(f);
-    if (['scheduler.js', 'turn-engine.js'].includes(f) && /\b(Date\.now|new\s+Date|performance\.now)\b/.test(code)) {
+    if (['srs/scheduler.js', 'srs/turn-engine.js'].includes(f) && /\b(Date\.now|new\s+Date|performance\.now)\b/.test(code)) {
       clockLeaks.push(f);
     }
     for (const m of code.matchAll(/\.innerHTML\s*=\s*`([\s\S]*?)`/g)) {
@@ -303,7 +314,7 @@ runSection('Static & Security', () => {
   } else {
     check('Zero unguarded bare setTimeout in quiz.js/audio.js', true);
   }
-  check('Anti-selection CSS active (inputs selectable)', /user-select:\s*none/.test(readRel('src/css/base.css')) && /input[\s\S]*user-select:\s*text/.test(readRel('src/css/base.css')));
+  check('Anti-selection CSS active (inputs selectable)', /user-select:\s*none/.test(readRel('src/css/core/base.css')) && /input[\s\S]*user-select:\s*text/.test(readRel('src/css/core/base.css')));
 
   // Stale 1400 / 14 chủ đề UI text check
   const stale = [];
@@ -377,9 +388,9 @@ runSection('Data & Semantics', () => {
   let expectedId = 1;
   let totalDataBytes = sizeRel('data/registry.js');
   let maxChunk = { file: '', bytes: 0 };
-  const manifestFiles = new Set(['registry.js']);
+  const manifestFiles = new Set(['registry.js', 'exam/sample.js']);
   for (const m of manifest) {
-    manifestFiles.add(path.basename(m.file));
+    manifestFiles.add(m.file.replace(/^data\//, ''));
     if (!existsRel(m.file)) { check(`Exists ${m.file}`, false); continue; }
     const b = sizeRel(m.file);
     totalDataBytes += b;
@@ -509,7 +520,7 @@ runSection('Audio Engine', () => {
   };
   win.window = win; win.self = win;
   const ctx = vm.createContext(win);
-  vm.runInContext(readRel('src/js/audio.js'), ctx, { filename: 'src/js/audio.js' });
+  vm.runInContext(readRel('src/js/core/audio.js'), ctx, { filename: 'src/js/core/audio.js' });
   const Audio = ctx.window.ToeicAudio;
 
   const bestAuto = Audio.pickBestVoice({ voiceAccent: 'auto', voiceURI: 'auto' });
@@ -649,7 +660,8 @@ async function runRuntimeSection() {
     const loadAllMs = Math.round(performance.now() - loadStart);
     check('Concurrent loadAll() loads 3000 unique phrases (retries failed tech)', loader.isAllLoaded() && App.PHRASES.length === 3000 && App.PHRASES.length === App.SEARCH_INDEX.length, `${App.PHRASES.length}`);
 
-    // 5. Full E2E Quiz Flow across ALL 3 question directions
+    // 5. Full E2E Quiz Flow across ALL 3 question directions (from Home tab)
+    App.switchTab('home');
     let e2eOk = true;
     await App.openQuiz(1);
     for (const dir of ['en2vi', 'vi2en', 'cloze']) {

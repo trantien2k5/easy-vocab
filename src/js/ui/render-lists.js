@@ -258,7 +258,7 @@
     const totalAns = App.state.totalCorrect + App.state.totalWrong;
     const accText = totalAns > 0 ? `${Math.round((App.state.totalCorrect / totalAns) * 100)}%` : '—';
 
-    el.progressTurnPill.textContent = `Lượt #${App.state.turn}`;
+    el.progressTurnPill.textContent = `Lượt ${App.state.turn}`;
     el.kpiTotalTurns.textContent = App.state.turn;
     el.kpiAccuracy.textContent = accText;
     el.kpiBestStreak.textContent = App.state.bestStreak;

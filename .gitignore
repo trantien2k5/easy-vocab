@@ -17,6 +17,12 @@ ehthumbs.db
 
 # Local backups & exports
 toeic*-backup-*.json
+toeic*-exam-*.json
+*.local.json
+
+# Local copyrighted / heavy scanned exam docs (do not commit)
+docs/
+ocr_out/
 
 # Node (if used later for tooling/tests)
 node_modules/
