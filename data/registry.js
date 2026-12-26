@@ -234,7 +234,9 @@ window.ToeicLoader = (() => {
     allPromise = (async () => {
       const BATCH = 6;
       for (let i = 0; i < missing.length; i += BATCH) {
-        await Promise.all(missing.slice(i, i + BATCH).map((m) => loadCategory(m.key)));
+        const results = await Promise.all(missing.slice(i, i + BATCH).map((m) => loadCategory(m.key)));
+        // Nếu cả lô đều lỗi (mất mạng), dừng sớm để lần sau thử lại nhanh hơn
+        if (results.length > 0 && results.every((ok) => !ok)) break;
       }
       allPromise = null;
       return window.TOEIC_LOADED_KEYS.size === window.TOEIC_MANIFEST.length;
