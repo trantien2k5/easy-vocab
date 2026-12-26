@@ -14,6 +14,7 @@
     CATEGORY_GROUPS,
     POS_GROUPS,
     PHRASE_WORD_COUNT,
+    MEANING_NORM,
     BIDIR_EXCLUDE,
     SEARCH_INDEX,
     AudioEngine,
@@ -107,6 +108,7 @@
       if (!POS_GROUPS.has(p.pos)) POS_GROUPS.set(p.pos, []);
       POS_GROUPS.get(p.pos).push(p);
       PHRASE_WORD_COUNT.set(p.id, p.phrase.split(/\s+/).length);
+      MEANING_NORM.set(p.id, String(p.meaning || '').toLowerCase().trim());
       if (Array.isArray(p.exclude) && p.exclude.length > 0) {
         if (!BIDIR_EXCLUDE.has(p.id)) BIDIR_EXCLUDE.set(p.id, new Set());
         for (const exId of p.exclude) {
@@ -127,17 +129,6 @@
       added += 1;
     }
     if (added > 0) {
-      // Chỉ cập nhật quan hệ exclude hai chiều cho các cụm mới nạp (O(added), tránh quét lại O(N^2))
-      for (const p of newList) {
-        if (Array.isArray(p.exclude) && p.exclude.length > 0) {
-          if (!BIDIR_EXCLUDE.has(p.id)) BIDIR_EXCLUDE.set(p.id, new Set());
-          for (const exId of p.exclude) {
-            BIDIR_EXCLUDE.get(p.id).add(exId);
-            if (!BIDIR_EXCLUDE.has(exId)) BIDIR_EXCLUDE.set(exId, new Set());
-            BIDIR_EXCLUDE.get(exId).add(p.id);
-          }
-        }
-      }
       invalidateMetricsCache();
       runtime.prefetchedQ = null;
     }

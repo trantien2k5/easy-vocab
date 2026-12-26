@@ -40,13 +40,12 @@
   align-items: center;
   justify-content: center;
   color: var(--text-secondary);
-  transition: background 0.15s ease, color 0.15s ease, transform 0.12s var(--ease-ios);
+  transition: transform 0.12s var(--ease-ios), opacity 0.12s ease;
 }
 
 .hm-chevron-btn:active {
-  background: var(--blue-soft);
-  color: var(--blue);
-  transform: scale(0.92);
+  opacity: 0.72;
+  transform: scale3d(0.92, 0.92, 1);
 }
 
 .hm-chevron-btn svg {
@@ -68,12 +67,12 @@
   gap: 10px;
   padding: 4px 2px 2px;
   border-radius: 16px;
-  transition: transform 0.14s var(--ease-ios), filter 0.14s ease;
+  transition: transform 0.14s var(--ease-ios), opacity 0.14s ease;
 }
 
 .tier-col:active {
-  transform: scale(0.95);
-  filter: brightness(0.96);
+  transform: scale3d(0.95, 0.95, 1);
+  opacity: 0.82;
 }
 
 .tier-col-count {
@@ -134,8 +133,10 @@
   position: relative;
   z-index: 1;
   transform-origin: bottom;
-  transform: scaleY(0);
-  transition: transform 0.45s var(--ease-ios);
+  transform: scale3d(1, 0, 1);
+  will-change: transform;
+  backface-visibility: hidden;
+  transition: transform 0.36s var(--ease-ios);
 }
 
 .tier-col-1 .tier-col-fill { background: linear-gradient(180deg, #FFB340 0%, #FF9500 100%); }
@@ -215,9 +216,13 @@
 
 .tier-fill {
   display: block;
+  width: 100%;
   height: 100%;
   border-radius: 999px;
-  transition: width 0.5s var(--ease-ios);
+  transform-origin: left;
+  transform: scale3d(0, 1, 1);
+  backface-visibility: hidden;
+  transition: transform 0.38s var(--ease-ios);
 }
 
 .tier-count {

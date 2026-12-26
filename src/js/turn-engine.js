@@ -11,8 +11,10 @@
     PHRASES,
     PHRASE_MAP,
     DB,
+    CATEGORY_GROUPS,
     POS_GROUPS,
     PHRASE_WORD_COUNT,
+    MEANING_NORM,
     BIDIR_EXCLUDE,
     runtime,
     invalidateMetricsCache,
@@ -149,42 +151,113 @@ function applyTurnAnswer(phraseId, isCorrect, direction) {
     return { interval, label, graduated };
   }
 
+  function insertTop3(top, p, score) {
+    if (top.length === 3 && score <= top[2].score) return;
+    let pos = top.length;
+    if (pos < 3) top.push({ p, score });
+    else {
+      top[2].p = p;
+      top[2].score = score;
+      pos = 2;
+    }
+    while (pos > 0 && top[pos].score > top[pos - 1].score) {
+      const tmpP = top[pos].p;
+      const tmpS = top[pos].score;
+      top[pos].p = top[pos - 1].p;
+      top[pos].score = top[pos - 1].score;
+      top[pos - 1].p = tmpP;
+      top[pos - 1].score = tmpS;
+      pos -= 1;
+    }
+  }
+
   function buildQuestionOptions(target) {
     const excluded = BIDIR_EXCLUDE.get(target.id);
     const targetLen = PHRASE_WORD_COUNT.get(target.id) || 1;
     const samePosPool = POS_GROUPS.get(target.pos);
-    const scanPool = samePosPool && samePosPool.length >= 24 ? samePosPool : PHRASES;
+    const sameCatPool = CATEGORY_GROUPS ? CATEGORY_GROUPS.get(target.category) : null;
+    const targetMeaningNorm = MEANING_NORM.get(target.id) || '';
+    const targetPos = target.pos;
+    const targetCat = target.category;
+    const top = [];
+    let seen0 = -1;
+    let seen1 = -1;
+    let seen2 = -1;
 
-    const targetMeaningNorm = String(target.meaning || '').toLowerCase().trim();
-    const candidates = [];
-    for (const p of scanPool) {
-      if (p.id === target.id) continue;
-      if (excluded && excluded.has(p.id)) continue;
-      if (String(p.meaning || '').toLowerCase().trim() === targetMeaningNorm) continue;
+    const consider = (p, baseScore) => {
+      const pid = p.id;
+      if (pid === target.id || pid === seen0 || pid === seen1 || pid === seen2) return;
+      if (excluded && excluded.has(pid)) return;
+      if (MEANING_NORM.get(pid) === targetMeaningNorm) return;
+      const wc = PHRASE_WORD_COUNT.get(pid) || 1;
+      const score = baseScore + (Math.abs(wc - targetLen) <= 1 ? 2.6 : 0) + Math.random() * 2.8;
+      if (top.length < 3 || score > top[2].score) {
+        insertTop3(top, p, score);
+        if (top.length > 0) seen0 = top[0].p.id;
+        if (top.length > 1) seen1 = top[1].p.id;
+        if (top.length > 2) seen2 = top[2].p.id;
+      }
+    };
 
-      let score = Math.random() * 2.8;
-      if (p.pos === target.pos) score += 10;
-      if (p.category === target.category) score += 4.2;
-      if (Math.abs((PHRASE_WORD_COUNT.get(p.id) || 1) - targetLen) <= 1) score += 2.6;
-      candidates.push({ p, score });
-    }
-
-    if (candidates.length < 3 && scanPool !== PHRASES) {
-      for (const p of PHRASES) {
-        if (p.id === target.id || p.pos === target.pos) continue;
-        if (excluded && excluded.has(p.id)) continue;
-        if (String(p.meaning || '').toLowerCase().trim() === targetMeaningNorm) continue;
-        candidates.push({ p, score: Math.random() * 2.8 });
+    // 1. Quét đủ cùng chủ đề (tối đa ~100 phần tử) để luôn giữ chất lượng câu nhiễu cao nhất
+    if (sameCatPool) {
+      for (let i = 0; i < sameCatPool.length; i++) {
+        const p = sameCatPool[i];
+        if (p.pos === targetPos) consider(p, 14.2);
       }
     }
 
-    candidates.sort((a, b) => b.score - a.score);
-    const distractors = candidates.slice(0, 3).map((x) => x.p);
-    const options = [target, ...distractors];
+    // 2. Lấy mẫu nhanh cùng từ loại để tạo độ đa dạng & dự phòng (tối đa 48 mẫu, O(1))
+    if (samePosPool && samePosPool.length > 0) {
+      const n = samePosPool.length;
+      if (n <= 64) {
+        for (let i = 0; i < n; i++) {
+          const p = samePosPool[i];
+          if (p.category !== targetCat) consider(p, 10);
+        }
+      } else {
+        const start = Math.floor(Math.random() * n);
+        const step = Math.max(1, Math.floor(n / 48));
+        for (let k = 0, idx = start; k < 48; k++, idx = (idx + step) % n) {
+          const p = samePosPool[idx];
+          if (p.category !== targetCat) consider(p, 10);
+        }
+      }
+    }
+
+    // 3. Fallback đầy đủ nếu vẫn thiếu 3 phương án nhiễu (hiếm gặp)
+    if (top.length < 3) {
+      const pool = samePosPool && samePosPool.length >= 24 ? samePosPool : PHRASES;
+      for (let i = 0; i < pool.length; i++) {
+        if (top.length === 3) break;
+        const p = pool[i];
+        if (p.id === target.id) continue;
+        if (top.some((x) => x.p.id === p.id)) continue;
+        if (excluded && excluded.has(p.id)) continue;
+        if (MEANING_NORM.get(p.id) === targetMeaningNorm) continue;
+        insertTop3(top, p, (p.pos === targetPos ? 10 : 0) + (p.category === targetCat ? 4.2 : 0) + Math.random() * 2.8);
+      }
+      if (top.length < 3 && pool !== PHRASES) {
+        for (let i = 0; i < PHRASES.length; i++) {
+          if (top.length === 3) break;
+          const p = PHRASES[i];
+          if (p.id === target.id) continue;
+          if (top.some((x) => x.p.id === p.id)) continue;
+          if (excluded && excluded.has(p.id)) continue;
+          if (MEANING_NORM.get(p.id) === targetMeaningNorm) continue;
+          insertTop3(top, p, Math.random() * 2.8);
+        }
+      }
+    }
+
+    const options = [target];
+    for (let i = 0; i < top.length; i++) options.push(top[i].p);
 
     for (let i = options.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [options[i], options[j]] = [options[j], options[i]];
+      const tmp = options[i];
+      options[i] = options[j];
+      options[j] = tmp;
     }
     return options;
   }

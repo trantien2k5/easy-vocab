@@ -39,6 +39,8 @@
   let quizOpening = false;
   let feedbackSpeakTimer = null;
   let prefetchTimer = null;
+  let prefetchIdleId = null;
+  let paddingTimer = null;
   const sheetCloseTimers = new WeakMap();
 
   function clearQuizTimers() {
@@ -49,6 +51,14 @@
     if (prefetchTimer) {
       clearTimeout(prefetchTimer);
       prefetchTimer = null;
+    }
+    if (prefetchIdleId && typeof cancelIdleCallback === 'function') {
+      cancelIdleCallback(prefetchIdleId);
+      prefetchIdleId = null;
+    }
+    if (paddingTimer) {
+      clearTimeout(paddingTimer);
+      paddingTimer = null;
     }
   }
 
@@ -318,16 +328,29 @@
     el.fbExampleEn.innerHTML = formatExampleHighlighted(phrase.example);
     el.fbExampleVi.textContent = phrase.exampleVi;
 
-    el.quizBody.style.paddingBottom = '330px';
     requestAnimationFrame(() => el.feedbackSheet.classList.add('open'));
-    // Trì hoãn prefetch 280ms sau khi feedback sheet trượt lên xong để giữ 60fps tuyệt đối
+    // Trì hoãn cập nhật paddingBottom & prefetch tới sau khi feedback sheet trượt lên xong (0ms reflow trong animation 120Hz)
     const pfToken = runtime.questionToken;
+    paddingTimer = setTimeout(() => {
+      paddingTimer = null;
+      if (runtime.quizOpen && runtime.questionToken === pfToken && runtime.answered) {
+        el.quizBody.style.paddingBottom = '330px';
+      }
+    }, 300);
     prefetchTimer = setTimeout(() => {
       prefetchTimer = null;
-      if (runtime.quizOpen && runtime.questionToken === pfToken && runtime.answered && !runtime.practicePoolIds) {
+      if (!runtime.quizOpen || runtime.questionToken !== pfToken || !runtime.answered || runtime.practicePoolIds) return;
+      if (typeof requestIdleCallback === 'function') {
+        prefetchIdleId = requestIdleCallback(() => {
+          prefetchIdleId = null;
+          if (runtime.quizOpen && runtime.questionToken === pfToken && runtime.answered && !runtime.practicePoolIds) {
+            prefetchNextQuestion();
+          }
+        }, { timeout: 250 });
+      } else {
         prefetchNextQuestion();
       }
-    }, 280);
+    }, 310);
   }
 
   function handleNextQuestion() {

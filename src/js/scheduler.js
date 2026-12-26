@@ -216,10 +216,29 @@
       window.ToeicLoader.loadNextCategory();
     }
 
-    const sortByPriority = (arr) =>
-      arr
-        .map((p) => ({ p, score: computeReviewPriority(p, App.state.words[p.id], nextTurn) }))
-        .sort((a, b) => b.score - a.score || a.p.id - b.p.id);
+    const topKByPriority = (arr, k) => {
+      const top = [];
+      for (let i = 0; i < arr.length; i++) {
+        const p = arr[i];
+        const score = computeReviewPriority(p, App.state.words[p.id], nextTurn);
+        if (top.length === k && (score < top[k - 1].score || (score === top[k - 1].score && p.id > top[k - 1].p.id))) {
+          continue;
+        }
+        let pos = top.length;
+        if (pos < k) top.push({ p, score });
+        else {
+          top[k - 1] = { p, score };
+          pos = k - 1;
+        }
+        while (pos > 0 && (top[pos].score > top[pos - 1].score || (top[pos].score === top[pos - 1].score && top[pos].p.id < top[pos - 1].p.id))) {
+          const tmp = top[pos];
+          top[pos] = top[pos - 1];
+          top[pos - 1] = tmp;
+          pos -= 1;
+        }
+      }
+      return top;
+    };
 
     // 0. Đảm bảo nhịp mở từ mới đều (không bị kẹt mãi ở một nhóm từ khó dù còn hàng nghìn từ mới)
     if (unseen.length > 0 && App.state.turnsSinceNew >= 3) {
@@ -228,7 +247,7 @@
 
     // Chống bỏ đói: có từ ôn thường quá hạn >= 8 lượt thì xen kẽ mỗi 3 lượt
     if (dueNormal.length > 0 && App.state.turn % 3 === 0) {
-      const rankedNormal = sortByPriority(dueNormal);
+      const rankedNormal = topKByPriority(dueNormal, 5);
       const topNormalOverdue = nextTurn - App.state.words[rankedNormal[0].p.id].nextDueTurn;
       if (topNormalOverdue >= 8 || dueNormal.length >= 16) {
         return weightedRandomPick(rankedNormal, 5, 5.0);
@@ -237,12 +256,12 @@
 
     // 1. Ưu tiên cao cho cụm từ cần ôn gấp (Cấp 0..1 đã đến hạn) — bốc ngẫu nhiên có trọng số
     if (dueUrgent.length > 0) {
-      return weightedRandomPick(sortByPriority(dueUrgent), 6, 5.5);
+      return weightedRandomPick(topKByPriority(dueUrgent, 6), 6, 5.5);
     }
 
     // 2. Cân bằng ôn tập vs mở từ mới
     if (dueNormal.length > 0) {
-      const ranked = sortByPriority(dueNormal);
+      const ranked = topKByPriority(dueNormal, 6);
       const topOverdue = nextTurn - App.state.words[ranked[0].p.id].nextDueTurn;
       const shouldReview =
         unseen.length === 0 ||
@@ -261,7 +280,7 @@
     // 4. Fallback: đã học hết từ đã tải -> bốc có trọng số từ nhóm gần đến hạn / điểm cao nhất
     const eligible = PHRASES.filter((p) => p.id !== App.state.lastPhraseId);
     const fallbackPool = eligible.length ? eligible : PHRASES;
-    const scoredAll = sortByPriority(fallbackPool);
+    const scoredAll = topKByPriority(fallbackPool, 8);
     return weightedRandomPick(scoredAll, 8, 6.0) || PHRASES[0];
   }
 

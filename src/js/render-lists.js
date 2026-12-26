@@ -65,6 +65,15 @@
       meaningEnEl,
       badgeEl,
       turnEl,
+      lastH: -1,
+      lastY: -1,
+      lastId: -1,
+      lastLv: -1,
+      lastSeen: -1,
+      lastDue: -1,
+      lastTurn: -1,
+      lastShowEn: -1,
+      lastIsLast: -1,
       renderedKey: ''
     };
   }
@@ -118,18 +127,41 @@
       const dataIdx = startIdx + i;
       const p = list[dataIdx];
       const w = App.state.words[p.id];
-      const isLast = dataIdx === total - 1;
-      const key = `${p.id}|${w.level}|${w.seen}|${w.nextDueTurn}|${App.state.turn}|${showEn ? 1 : 0}|${rowH}|${isLast ? 1 : 0}`;
+      const isLast = dataIdx === total - 1 ? 1 : 0;
+      const showEnBit = showEn ? 1 : 0;
+      const y = dataIdx * rowH;
 
-      slot.btn.hidden = false;
-      slot.btn.style.height = `${rowH}px`;
-      slot.btn.style.transform = `translate3d(0, ${dataIdx * rowH}px, 0)`;
+      if (slot.btn.hidden) slot.btn.hidden = false;
+      if (slot.lastH !== rowH) {
+        slot.lastH = rowH;
+        slot.btn.style.height = `${rowH}px`;
+      }
+      if (slot.lastY !== y) {
+        slot.lastY = y;
+        slot.btn.style.transform = `translate3d(0, ${y}px, 0)`;
+      }
 
-      if (slot.renderedKey !== key) {
-        slot.renderedKey = key;
+      if (
+        slot.renderedKey === '' ||
+        slot.lastId !== p.id ||
+        slot.lastLv !== w.level ||
+        slot.lastSeen !== w.seen ||
+        slot.lastDue !== w.nextDueTurn ||
+        slot.lastTurn !== App.state.turn ||
+        slot.lastShowEn !== showEnBit ||
+        slot.lastIsLast !== isLast
+      ) {
+        slot.lastId = p.id;
+        slot.lastLv = w.level;
+        slot.lastSeen = w.seen;
+        slot.lastDue = w.nextDueTurn;
+        slot.lastTurn = App.state.turn;
+        slot.lastShowEn = showEnBit;
+        slot.lastIsLast = isLast;
+        slot.renderedKey = '1';
         const badge = getWordBadge(w);
         slot.btn.dataset.phraseId = String(p.id);
-        slot.btn.classList.toggle('is-last-row', isLast);
+        slot.btn.classList.toggle('is-last-row', isLast === 1);
         slot.phraseEl.textContent = p.phrase;
         slot.meaningEl.textContent = p.meaning;
         slot.meaningEnEl.hidden = !showEn;
@@ -236,9 +268,9 @@
     const tierTotal = lv[1] + lv[2] + lv[3] + lv[4] + lv[5];
     const denom = Math.max(1, tierTotal);
     for (let i = 1; i <= 5; i++) {
-      const pct = lv[i] > 0 ? Math.max(4, (lv[i] / denom) * 100) : 0;
+      const ratio = lv[i] > 0 ? Math.max(0.04, lv[i] / denom) : 0;
       el[`segLv${i}`].style.width = tierTotal > 0 ? `${(lv[i] / denom) * 100}%` : '0%';
-      el[`progBar${i}`].style.width = `${pct}%`;
+      el[`progBar${i}`].style.transform = `scale3d(${ratio}, 1, 1)`;
       el[`legLv${i}`].textContent = lv[i];
     }
 
@@ -272,17 +304,28 @@
       })
       .join('');
 
-    // Weak words list
-    const weakList = PHRASES
-      .filter((p) => App.state.words[p.id].wrong > 0)
-      .sort((a, b) => {
-        const wa = App.state.words[a.id];
-        const wb = App.state.words[b.id];
-        const scoreA = wa.recentErrors * 3 + (wa.wrong / wa.seen) * 4 - wa.level;
-        const scoreB = wb.recentErrors * 3 + (wb.wrong / wb.seen) * 4 - wb.level;
-        return scoreB - scoreA;
-      })
-      .slice(0, 5);
+    // Weak words list (1-pass Top-5 scan thay vì sort toàn bộ 3.000 từ)
+    const weakTop = [];
+    for (let i = 0; i < PHRASES.length; i++) {
+      const p = PHRASES[i];
+      const wa = App.state.words[p.id];
+      if (!wa || wa.wrong <= 0) continue;
+      const score = wa.recentErrors * 3 + (wa.wrong / wa.seen) * 4 - wa.level;
+      if (weakTop.length === 5 && score <= weakTop[4].score) continue;
+      let pos = weakTop.length;
+      if (pos < 5) weakTop.push({ p, score });
+      else {
+        weakTop[4] = { p, score };
+        pos = 4;
+      }
+      while (pos > 0 && weakTop[pos].score > weakTop[pos - 1].score) {
+        const tmp = weakTop[pos];
+        weakTop[pos] = weakTop[pos - 1];
+        weakTop[pos - 1] = tmp;
+        pos -= 1;
+      }
+    }
+    const weakList = weakTop.map((x) => x.p);
 
     if (weakList.length === 0) {
       el.weakWordsList.innerHTML = `<div class="q-empty">Chưa có cụm từ hay sai. Cứ bấm <strong>Học ngay</strong> để bắt đầu!</div>`;
@@ -341,8 +384,8 @@
               <span class="cat-prog-val tabular">${valText}</span>
             </div>
             <div class="cat-prog-track">
-              <div class="cat-prog-mastered" style="width:${(mastered / total) * 100}%"></div>
-              <div class="cat-prog-learning" style="width:${(learning / total) * 100}%"></div>
+              <div class="cat-prog-mastered" style="transform:scale3d(${mastered / total}, 1, 1)"></div>
+              <div class="cat-prog-learning" style="transform:scale3d(${(mastered + learning) / total}, 1, 1)"></div>
             </div>
           </button>
         `;

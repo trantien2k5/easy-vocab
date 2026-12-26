@@ -62,7 +62,7 @@ function setActiveChip(container, selector, dataKey, value) {
     }
   }
 
-  // ── Confetti ──────────────────────────────────────────────────────────────
+  // ── Confetti (delta-time physics, uncapped VSync 60/90/120/144/240Hz+) ───
   let confettiRaf = 0;
   function launchConfetti() {
     const canvas = el.confettiCanvas;
@@ -71,50 +71,77 @@ function setActiveChip(container, selector, dataKey, value) {
       cancelAnimationFrame(confettiRaf);
       confettiRaf = 0;
     }
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true }) || canvas.getContext('2d');
+    if (!ctx) return;
     const rect = el.appShell.getBoundingClientRect();
-    canvas.width = rect.width;
-    canvas.height = rect.height;
+    const w = Math.max(1, rect.width);
+    const h = Math.max(1, rect.height);
+    const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
 
     const colors = ['#007AFF', '#34C759', '#FF9500', '#AF52DE', '#FF2D55', '#FFD60A'];
-    const particles = Array.from({ length: 42 }, () => ({
-      x: canvas.width / 2 + (Math.random() - 0.5) * 60,
-      y: canvas.height * 0.42,
-      vx: (Math.random() - 0.5) * 11,
-      vy: -Math.random() * 10 - 3,
-      size: Math.random() * 6 + 4,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 0.25,
-      alpha: 1
-    }));
+    const particles = new Array(42);
+    for (let i = 0; i < 42; i++) {
+      particles[i] = {
+        x: w * 0.5 + (Math.random() - 0.5) * 60,
+        y: h * 0.42,
+        vx: (Math.random() - 0.5) * 660, // px/giây (độc lập FPS)
+        vy: -(Math.random() * 600 + 180),
+        size: Math.random() * 6 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 15, // rad/giây
+        alpha: 1
+      };
+    }
 
-    let frame = 0;
-    function tick() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const GRAVITY = 1008; // px/s^2 (tương đương 0.28 * 60^2)
+    const ALPHA_DECAY = 0.9; // mỗi giây (~0.015 * 60)
+    const MAX_DURATION = 1.6; // giây thực trên mọi tần số quét
+    let startTs = 0;
+    let lastTs = 0;
+
+    function tick(ts) {
+      if (!startTs) {
+        startTs = ts;
+        lastTs = ts;
+      }
+      const dt = Math.min(0.05, Math.max(0.0005, (ts - lastTs) / 1000));
+      const elapsed = (ts - startTs) / 1000;
+      lastTs = ts;
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, targetW, targetH);
       let alive = 0;
-      particles.forEach((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.28;
-        p.rot += p.vrot;
-        p.alpha -= 0.015;
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += GRAVITY * dt;
+        p.rot += p.vrot * dt;
+        p.alpha -= ALPHA_DECAY * dt;
         if (p.alpha > 0) {
           alive += 1;
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, p.alpha);
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot);
+          const cos = Math.cos(p.rot) * dpr;
+          const sin = Math.sin(p.rot) * dpr;
+          ctx.globalAlpha = p.alpha;
+          ctx.setTransform(cos, sin, -sin, cos, p.x * dpr, p.y * dpr);
           ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.55);
-          ctx.restore();
+          ctx.fillRect(-p.size * 0.5, -p.size * 0.25, p.size, p.size * 0.55);
         }
-      });
-      frame += 1;
-      if (alive > 0 && frame < 95) confettiRaf = requestAnimationFrame(tick);
-      else {
+      }
+      ctx.globalAlpha = 1;
+      if (alive > 0 && elapsed < MAX_DURATION) {
+        confettiRaf = requestAnimationFrame(tick);
+      } else {
         confettiRaf = 0;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, targetW, targetH);
       }
     }
     confettiRaf = requestAnimationFrame(tick);
@@ -130,18 +157,27 @@ function setActiveChip(container, selector, dataKey, value) {
     el.vocabCatStrip.innerHTML = chips.join('');
   }
 
+  const lastHomeScales = [-1, -1, -1, -1, -1, -1];
+  const lastHomeCounts = [-1, -1, -1, -1, -1, -1];
+
   function renderHome() {
     const c = getSummaryCounts();
 
-    // Biểu đồ cột dọc 5 cấp độ thành thạo (Cấp 1 -> 5, GPU scaleY 60fps)
+    // Biểu đồ cột dọc 5 cấp độ thành thạo (GPU scale3d 120fps+, bỏ qua DOM write trùng)
     const lv = c.levels;
     const tierTotal = lv[1] + lv[2] + lv[3] + lv[4] + lv[5];
     const maxCount = Math.max(1, lv[1], lv[2], lv[3], lv[4], lv[5]);
     for (let i = 1; i <= 5; i++) {
       const cnt = lv[i];
       const scale = cnt > 0 && tierTotal > 0 ? Math.max(0.1, cnt / maxCount) : 0;
-      el[`hmBar${i}`].style.transform = `scaleY(${scale})`;
-      el[`hmCnt${i}`].textContent = cnt;
+      if (lastHomeScales[i] !== scale) {
+        lastHomeScales[i] = scale;
+        el[`hmBar${i}`].style.transform = `scale3d(1, ${scale}, 1)`;
+      }
+      if (lastHomeCounts[i] !== cnt) {
+        lastHomeCounts[i] = cnt;
+        el[`hmCnt${i}`].textContent = cnt;
+      }
     }
 
     runtime.dirtyTabs.home = false;

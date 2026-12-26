@@ -11,8 +11,10 @@
   padding: 8px 18px calc(env(safe-area-inset-bottom, 0px) + 18px);
   box-shadow: var(--shadow-sheet);
   border-top: 1px solid var(--sep);
-  transform: translateY(105%);
-  transition: transform 0.34s var(--ease-ios);
+  transform: translate3d(0, 105%, 0);
+  will-change: transform;
+  backface-visibility: hidden;
+  transition: transform 0.28s var(--ease-ios);
   z-index: 45;
   display: flex;
   flex-direction: column;
@@ -20,7 +22,7 @@
 }
 
 .feedback-sheet.open {
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
 }
 
 .feedback-sheet.is-correct {
@@ -203,7 +205,7 @@
   justify-content: center;
   gap: 8px;
   box-shadow: 0 6px 18px -6px rgba(0, 122, 255, 0.5);
-  transition: transform 0.14s var(--ease-ios), background 0.16s ease;
+  transition: transform 0.12s var(--ease-ios), opacity 0.12s ease;
 }
 
 .btn-continue svg {
@@ -222,7 +224,8 @@
 }
 
 .btn-continue:active {
-  transform: scale(0.97);
+  transform: scale3d(0.97, 0.97, 1);
+  opacity: 0.9;
 }
 
 
@@ -263,13 +266,14 @@
 /* Speaking Active Pulse Animation */
 .is-speaking {
   animation: speakPulse 1s ease-in-out infinite;
+  will-change: transform, opacity;
   background: var(--blue) !important;
   color: #FFFFFF !important;
 }
 
 @keyframes speakPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.78; transform: scale(1.06); }
+  0%, 100% { opacity: 1; transform: scale3d(1, 1, 1); }
+  50% { opacity: 0.78; transform: scale3d(1.06, 1.06, 1); }
 }
 
 
@@ -278,6 +282,7 @@
   max-height: 82%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   scrollbar-width: none;
 }
 .feedback-sheet > * {

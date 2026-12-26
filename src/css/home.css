@@ -110,7 +110,7 @@
   text-align: center;
   position: relative;
   overflow: hidden;
-  transition: transform 0.16s var(--ease-ios), filter 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.14s var(--ease-ios), opacity 0.14s ease;
 }
 
 .btn-primary-hero::after {
@@ -122,9 +122,8 @@
 }
 
 .btn-primary-hero:active {
-  transform: scale(0.972);
-  filter: brightness(0.95);
-  box-shadow: 0 6px 14px rgba(0, 112, 243, 0.28);
+  transform: scale3d(0.972, 0.972, 1);
+  opacity: 0.9;
 }
 
 .btn-hero-title {

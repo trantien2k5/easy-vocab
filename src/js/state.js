@@ -42,6 +42,7 @@
   const CATEGORY_GROUPS = new Map();
   const POS_GROUPS = new Map();
   const PHRASE_WORD_COUNT = new Map();
+  const MEANING_NORM = new Map();
   const BIDIR_EXCLUDE = new Map();
 
   for (const p of PHRASES) {
@@ -50,6 +51,7 @@
     if (!POS_GROUPS.has(p.pos)) POS_GROUPS.set(p.pos, []);
     POS_GROUPS.get(p.pos).push(p);
     PHRASE_WORD_COUNT.set(p.id, p.phrase.split(/\s+/).length);
+    MEANING_NORM.set(p.id, String(p.meaning || '').toLowerCase().trim());
     if (Array.isArray(p.exclude) && p.exclude.length > 0) {
       if (!BIDIR_EXCLUDE.has(p.id)) BIDIR_EXCLUDE.set(p.id, new Set());
       for (const exId of p.exclude) {
@@ -364,6 +366,7 @@
     CATEGORY_GROUPS,
     POS_GROUPS,
     PHRASE_WORD_COUNT,
+    MEANING_NORM,
     BIDIR_EXCLUDE,
     SEARCH_INDEX,
     foldSearchText,

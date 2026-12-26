@@ -57,6 +57,8 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
   padding: 0 18px 2px 0;
   -webkit-mask-image: linear-gradient(to right, #000 0%, #000 93%, transparent 100%);
@@ -77,7 +79,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: background 0.18s ease, color 0.18s ease, transform 0.14s var(--ease-ios);
+  transition: transform 0.12s var(--ease-ios), opacity 0.12s ease;
 }
 
 .chip span {
@@ -91,7 +93,8 @@
 }
 
 .chip:active {
-  transform: scale(0.95);
+  transform: scale3d(0.95, 0.95, 1);
+  opacity: 0.8;
 }
 
 .list-content {
@@ -132,8 +135,9 @@
   text-align: left;
   background: var(--bg-surface);
   will-change: transform;
+  backface-visibility: hidden;
   contain: layout style paint;
-  transition: background 0.12s ease;
+  text-rendering: optimizeSpeed;
 }
 
 .virtual-row::after {
@@ -328,12 +332,11 @@
   font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: transform 0.14s var(--ease-ios), background 0.16s ease;
+  transition: transform 0.12s var(--ease-ios), opacity 0.12s ease;
 }
 
 .btn-practice-set:active {
-  transform: scale(0.94);
-  background: var(--blue);
-  color: #FFFFFF;
+  transform: scale3d(0.94, 0.94, 1);
+  opacity: 0.78;
 }
 

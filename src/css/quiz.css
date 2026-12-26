@@ -14,7 +14,10 @@
   flex-direction: column;
   transform: translate3d(100%, 0, 0);
   pointer-events: none;
-  transition: transform 0.32s var(--ease-ios);
+  visibility: hidden;
+  will-change: transform;
+  backface-visibility: hidden;
+  transition: transform 0.28s var(--ease-ios), visibility 0s linear 0.28s;
   contain: layout style paint;
 }
 
@@ -29,6 +32,8 @@
 .quiz-overlay.open {
   transform: translate3d(0, 0, 0);
   pointer-events: auto;
+  visibility: visible;
+  transition: transform 0.28s var(--ease-ios), visibility 0s;
 }
 
 .quiz-topbar {
@@ -68,6 +73,7 @@
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   scrollbar-width: none;
   padding: 6px 18px 24px;
   display: flex;
@@ -97,7 +103,8 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  transition: transform 0.25s var(--ease-ios), opacity 0.22s ease;
+  backface-visibility: hidden;
+  transition: transform 0.22s var(--ease-ios), opacity 0.2s ease;
 }
 
 [data-theme="dark"] .prompt-card {
@@ -107,12 +114,12 @@
 }
 
 .prompt-card.card-enter {
-  animation: cardPopIn 0.32s var(--ease-ios);
+  animation: cardPopIn 0.28s var(--ease-ios);
 }
 
 @keyframes cardPopIn {
-  from { opacity: 0; transform: translateY(14px) scale(0.975); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale3d(0.975, 0.975, 1); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
 }
 
 .prompt-meta {
@@ -163,7 +170,7 @@
   height: 8px;
   border-radius: 50%;
   background: var(--bg-tertiary);
-  transition: background 0.25s ease, transform 0.25s var(--ease-ios), box-shadow 0.25s ease;
+  transition: transform 0.2s var(--ease-ios);
 }
 
 .mastery-dots span.lit-orange { background: var(--orange); box-shadow: 0 0 6px rgba(255, 149, 0, 0.35); }
@@ -222,7 +229,7 @@
   color: var(--blue);
   font-size: 13px;
   font-weight: 650;
-  transition: transform 0.14s var(--ease-ios), background 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.12s var(--ease-ios), opacity 0.12s ease;
 }
 
 .prompt-pill-primary {
@@ -241,7 +248,8 @@
 }
 
 .pill-btn:active {
-  transform: scale(0.94);
+  transform: scale3d(0.94, 0.94, 1);
+  opacity: 0.78;
 }
 
 .pill-btn-subtle {
@@ -272,8 +280,8 @@
 }
 
 @keyframes fadeSlideDown {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, -6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 /* Multiple-Choice Options */
@@ -299,8 +307,9 @@
   font-weight: 600;
   line-height: 1.32;
   color: var(--text-primary);
-  transition: transform 0.14s var(--ease-ios), border-color 0.18s ease, background 0.18s ease, opacity 0.18s ease;
-  animation: optSlideIn 0.24s var(--ease-ios) backwards;
+  backface-visibility: hidden;
+  transition: transform 0.12s var(--ease-ios), opacity 0.16s ease;
+  animation: optSlideIn 0.22s var(--ease-ios) backwards;
 }
 
 [data-theme="dark"] .option-btn:not(.opt-correct):not(.opt-wrong) {
@@ -309,18 +318,18 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.26);
 }
 
-.option-btn:nth-child(2) { animation-delay: 0.03s; }
-.option-btn:nth-child(3) { animation-delay: 0.06s; }
-.option-btn:nth-child(4) { animation-delay: 0.09s; }
+.option-btn:nth-child(2) { animation-delay: 0.025s; }
+.option-btn:nth-child(3) { animation-delay: 0.05s; }
+.option-btn:nth-child(4) { animation-delay: 0.075s; }
 
 @keyframes optSlideIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 .option-btn:not(:disabled):active {
-  transform: scale(0.975);
-  background: var(--bg-secondary);
+  transform: scale3d(0.975, 0.975, 1);
+  opacity: 0.85;
 }
 
 .opt-key {
@@ -389,16 +398,16 @@
 }
 
 @keyframes optBounce {
-  0% { transform: scale(1); }
-  45% { transform: scale(1.022); }
-  100% { transform: scale(1); }
+  0% { transform: scale3d(1, 1, 1); }
+  45% { transform: scale3d(1.022, 1.022, 1); }
+  100% { transform: scale3d(1, 1, 1); }
 }
 
 @keyframes optShake {
-  0%, 100% { transform: translateX(0); }
-  22% { transform: translateX(-6px); }
-  50% { transform: translateX(6px); }
-  78% { transform: translateX(-3px); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  22% { transform: translate3d(-6px, 0, 0); }
+  50% { transform: translate3d(6px, 0, 0); }
+  78% { transform: translate3d(-3px, 0, 0); }
 }
 
 

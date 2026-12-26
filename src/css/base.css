@@ -192,23 +192,28 @@ button {
   display: flex;
   flex-direction: column;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transform: translateY(10px) scale(0.99);
-  transition: opacity 0.28s var(--ease-ios), transform 0.28s var(--ease-ios);
+  transform: translate3d(0, 10px, 0) scale3d(0.99, 0.99, 1);
+  transition: opacity 0.24s var(--ease-ios), transform 0.24s var(--ease-ios), visibility 0s linear 0.24s;
   background: var(--bg-app);
   contain: layout style paint;
+  backface-visibility: hidden;
 }
 
 .view.view-active {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
-  transform: translateY(0) scale(1);
+  transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  transition: opacity 0.24s var(--ease-ios), transform 0.24s var(--ease-ios), visibility 0s;
 }
 
 .view-scroll {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   padding: 0 18px calc(var(--tab-height) + env(safe-area-inset-bottom, 0px) + 26px);
   scrollbar-width: none;
 }
@@ -283,7 +288,7 @@ button {
   align-items: center;
   justify-content: center;
   color: var(--text-primary);
-  transition: transform 0.16s var(--ease-ios), background 0.16s ease;
+  transition: transform 0.14s var(--ease-ios), opacity 0.14s ease;
 }
 
 .icon-btn svg {
@@ -292,8 +297,8 @@ button {
 }
 
 .icon-btn:active {
-  transform: scale(0.9);
-  background: var(--bg-secondary);
+  transform: scale3d(0.9, 0.9, 1);
+  opacity: 0.78;
 }
 
 .icon-btn-plain {
@@ -352,11 +357,14 @@ button {
   align-items: center;
   justify-content: space-around;
   z-index: 20;
-  transition: transform 0.3s var(--ease-ios), opacity 0.25s ease;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.26s var(--ease-ios), opacity 0.22s ease;
 }
 
 .tab-bar.tab-hidden {
-  transform: translateY(100%);
+  transform: translate3d(0, 100%, 0);
   opacity: 0;
   pointer-events: none;
 }
@@ -372,7 +380,7 @@ button {
   color: var(--text-tertiary);
   font-size: 10.5px;
   font-weight: 600;
-  transition: color 0.18s ease, transform 0.14s var(--ease-ios);
+  transition: transform 0.14s var(--ease-ios), opacity 0.14s ease;
 }
 
 .tab-item svg {
@@ -385,7 +393,8 @@ button {
 }
 
 .tab-item:active {
-  transform: scale(0.92);
+  transform: scale3d(0.92, 0.92, 1);
+  opacity: 0.75;
 }
 
 
