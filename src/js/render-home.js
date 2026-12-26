@@ -10,7 +10,6 @@
     CATEGORIES,
     DB,
     AudioEngine,
-    RING_CIRCUMFERENCE,
     runtime,
     el,
     escapeHtml,
@@ -126,18 +125,6 @@ function setActiveChip(container, selector, dataKey, value) {
 
   function renderHome() {
     const c = getSummaryCounts();
-    const masteryPct = Math.round((c.mastered / c.total) * 100);
-
-    const masteredLen = (c.mastered / c.total) * RING_CIRCUMFERENCE;
-    const activeTotalLen = ((c.mastered + c.learning) / c.total) * RING_CIRCUMFERENCE;
-    el.ringMastered.style.strokeDashoffset = `${RING_CIRCUMFERENCE - masteredLen}`;
-    el.ringLearning.style.strokeDashoffset = `${RING_CIRCUMFERENCE - activeTotalLen}`;
-
-    el.homeMasteryPct.textContent = `${masteryPct}%`;
-    el.homeSeenCount.textContent = `${c.seen}/${c.total}`;
-    el.homeStreakCount.textContent = App.state.streak;
-    el.statDue.textContent = c.due;
-    el.statWeak.textContent = c.weakAlert;
 
     // Chỉ hiện gợi ý ngắn gọn khi có chủ đề yếu rõ rệt
     const weakest = getWeakestCategory();

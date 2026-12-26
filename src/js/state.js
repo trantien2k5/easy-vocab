@@ -210,13 +210,6 @@
 
     // Home
     btnOpenSettings: $('btnOpenSettings'),
-    ringLearning: $('ringLearning'),
-    ringMastered: $('ringMastered'),
-    homeMasteryPct: $('homeMasteryPct'),
-    homeSeenCount: $('homeSeenCount'),
-    homeStreakCount: $('homeStreakCount'),
-    statDue: $('statDue'),
-    statWeak: $('statWeak'),
     btnStartQuiz: $('btnStartQuiz'),
     homeQueueHint: $('homeQueueHint'),
     homeQueueText: $('homeQueueText'),
@@ -286,7 +279,6 @@
     btnExitQuiz: $('btnExitQuiz'),
     btnQuizAudioToggle: $('btnQuizAudioToggle'),
     quizFocusPill: $('quizFocusPill'),
-    quizTurnBadge: $('quizTurnBadge'),
     quizBody: $('quizBody'),
     promptCard: $('promptCard'),
     quizWordStatus: $('quizWordStatus'),

@@ -59,22 +59,6 @@
   gap: 8px;
 }
 
-.quiz-turn-badge {
-  font-size: 13px;
-  font-weight: 700;
-  padding: 6px 13px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.84);
-  color: var(--text-primary);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-}
-
-[data-theme="dark"] .quiz-turn-badge {
-  background: rgba(28, 28, 30, 0.84);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-
 .icon-sound-off { display: none; }
 .sound-muted .icon-sound-on { display: none; }
 .sound-muted .icon-sound-off { display: block; color: var(--text-tertiary); }

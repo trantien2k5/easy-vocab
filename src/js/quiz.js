@@ -111,8 +111,6 @@
     el.quizBody.style.paddingBottom = '20px';
     el.quizBody.scrollTop = 0;
 
-    el.quizTurnBadge.textContent = `Câu #${App.state.turn + 1}`;
-
     maybePrefetchNextCategory();
 
     const badge = getWordBadge(w);
@@ -232,8 +230,6 @@
         btn.classList.add('opt-dimmed');
       }
     });
-
-    el.quizTurnBadge.textContent = `Câu #${App.state.turn}`;
 
     if (AudioEngine) {
       if (isCorrect) {
