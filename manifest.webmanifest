@@ -1,7 +1,7 @@
 {
-  "name": "TOEIC 1400 — Luyện từ vựng song ngữ",
-  "short_name": "TOEIC 1400",
-  "description": "Ứng dụng học 1.400 cụm từ TOEIC song ngữ Anh – Việt với 5 cấp độ thành thạo, phát âm tự nhiên và hoạt động ngoại tuyến.",
+  "name": "English 3000 — Luyện từ vựng song ngữ",
+  "short_name": "English 3000",
+  "description": "Ứng dụng học 3.000 cụm từ tiếng Anh chuẩn Oxford & Cambridge (TOEIC, giao tiếp bản xứ, đọc viết học thuật, đời sống) với 5 cấp độ thành thạo, phát âm tự nhiên và hoạt động ngoại tuyến.",
   "lang": "vi",
   "dir": "ltr",
   "start_url": "./",

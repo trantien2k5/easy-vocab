@@ -67,7 +67,7 @@
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
     updateInstallUI();
-    showToast('Đã cài đặt TOEIC 1400 lên thiết bị');
+    showToast('Đã cài đặt English 3000 lên thiết bị');
   });
 
   if (installBtn) {

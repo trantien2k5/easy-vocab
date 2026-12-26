@@ -6,7 +6,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'toeic1400-cache-v6';
+const CACHE_NAME = 'toeic1400-cache-v7';
 
 const PRECACHE_ASSETS = [
   './',
@@ -51,7 +51,23 @@ const PRECACHE_ASSETS = [
   './data/cat_11_advanced.js',
   './data/cat_12_traps.js',
   './data/cat_13_notices.js',
-  './data/cat_14_analytics.js'
+  './data/cat_14_analytics.js',
+  './data/cat_15_daily_life.js',
+  './data/cat_16_opinions.js',
+  './data/cat_17_emotions.js',
+  './data/cat_18_phrasal_core.js',
+  './data/cat_19_phrasal_work.js',
+  './data/cat_20_idioms.js',
+  './data/cat_21_discourse.js',
+  './data/cat_22_academic.js',
+  './data/cat_23_verbs_colloc.js',
+  './data/cat_24_adj_noun.js',
+  './data/cat_25_writing_pro.js',
+  './data/cat_26_tech_ai.js',
+  './data/cat_27_health.js',
+  './data/cat_28_society.js',
+  './data/cat_29_media_culture.js',
+  './data/cat_30_fluency_c1.js'
 ];
 
 self.addEventListener('install', (event) => {

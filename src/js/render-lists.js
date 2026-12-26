@@ -307,7 +307,8 @@
         .join('');
     }
 
-    // Category Mastery Bars
+    // Category Mastery Bars (30 chủ đề phân nhóm thông minh theo 5 trụ cột)
+    const tiers = window.TOEIC_TIERS || {};
     el.catProgressList.innerHTML = Object.entries(CATEGORIES)
       .map(([key, meta]) => {
         const group = CATEGORY_GROUPS.get(key) || [];
@@ -322,13 +323,17 @@
         const valText = learning > 0
           ? `${mastered}/${total} · ${learning} học`
           : `${mastered}/${total}`;
+        const tierInfo = meta.tier && meta.tier !== 'core' ? tiers[meta.tier] : null;
+        const tierBadge = tierInfo
+          ? `<span class="tier-pill tier-pill-${escapeHtml(meta.tier)}">${escapeHtml(tierInfo.short)}</span>`
+          : '';
         return `
           <button type="button" class="cat-prog-row" data-open-cat="${escapeHtml(key)}">
             <div class="cat-prog-top">
               <span class="cat-prog-name">
                 <span class="cat-prog-dot" style="background:${escapeHtml(meta.color)}"></span>
                 <span class="cat-prog-title">${escapeHtml(meta.label)}</span>
-                ${meta.tier === 'high' ? '<span class="tier-pill">750+</span>' : ''}
+                ${tierBadge}
               </span>
               <span class="cat-prog-val tabular">${valText}</span>
             </div>

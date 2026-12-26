@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="TOEIC 1400" />
+  <meta name="apple-mobile-web-app-title" content="English 3000" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="theme-color" content="#F2F2F7" id="metaThemeColor" />
-  <meta name="description" content="Ứng dụng học 1.400 cụm từ TOEIC song ngữ Anh–Việt với câu ví dụ ngữ cảnh, phát âm tự nhiên và lưu tiến độ an toàn trên thiết bị." />
+  <meta name="description" content="Ứng dụng học 3.000 cụm từ tiếng Anh chuẩn Oxford & Cambridge (TOEIC, giao tiếp bản xứ, đọc viết học thuật, đời sống) với phát âm tự nhiên và hoạt động ngoại tuyến." />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; object-src 'none'; base-uri 'none';" />
-  <title>TOEIC 1400 — Luyện từ vựng song ngữ</title>
+  <title>English 3000 — Luyện từ vựng song ngữ</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon-180.png" />
   <link rel="icon" type="image/svg+xml" href="assets/icons/icon.svg" />
@@ -45,7 +45,7 @@
         <!-- ── TAB 1: HOME ───────────────────────────────────────────────── -->
         <section id="view-home" class="view view-active" aria-label="Trang chủ">
           <header class="ios-header home-header">
-            <h1 class="large-title home-brand-title">TOEIC <span class="brand-accent-num">1400</span></h1>
+            <h1 class="large-title home-brand-title">English <span class="brand-accent-num">3000</span></h1>
             <button class="icon-btn home-gear-btn" id="btnOpenSettings" aria-label="Cài đặt" title="Cài đặt">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             </button>
@@ -101,7 +101,7 @@
           </main>
         </section>
 
-        <!-- ── TAB 2: VOCAB LIST (1400 Phrases + Search + Topic Filter) ──── -->
+        <!-- ── TAB 2: VOCAB LIST (3000 Phrases + Search + Topic Filter) ──── -->
         <section id="view-list" class="view" aria-label="Kho từ vựng">
           <header class="ios-header ios-header-compact">
             <div class="ios-header-top">
@@ -109,7 +109,7 @@
                 <span class="brand-dot dot-teal"></span>
                 <span>Thư viện</span>
               </span>
-              <span class="turn-pill turn-pill-subtle tabular">1.400 cụm</span>
+              <span class="turn-pill turn-pill-subtle tabular">3.000 cụm</span>
             </div>
             <h1 class="large-title">Kho từ</h1>
             <div class="search-wrap">
@@ -118,18 +118,18 @@
               <button class="search-clear" id="btnClearSearch" hidden aria-label="Xóa tìm kiếm">✕</button>
             </div>
             <div class="filter-strip" id="vocabFilterStrip" role="tablist" aria-label="Lọc trạng thái">
-              <button class="chip chip-active" data-filter="all">Tất cả <span id="fCountAll">1400</span></button>
+              <button class="chip chip-active" data-filter="all">Tất cả <span id="fCountAll">3000</span></button>
               <button class="chip" data-filter="due">Cần ôn <span id="fCountDue">0</span></button>
               <button class="chip" data-filter="weak">Hay sai <span id="fCountWeak">0</span></button>
               <button class="chip" data-filter="learning">Đang học <span id="fCountLearning">0</span></button>
               <button class="chip" data-filter="mastered">Đã thuộc <span id="fCountMastered">0</span></button>
-              <button class="chip" data-filter="new">Chưa học <span id="fCountNew">1400</span></button>
+              <button class="chip" data-filter="new">Chưa học <span id="fCountNew">3000</span></button>
             </div>
             <div class="filter-strip cat-strip" id="vocabCatStrip" aria-label="Lọc theo chủ đề"></div>
           </header>
           <main class="view-scroll list-content" id="vocabListScroll">
             <div class="list-meta-bar">
-              <div class="result-meta" id="vocabResultMeta">1.400 cụm từ</div>
+              <div class="result-meta" id="vocabResultMeta">3.000 cụm từ</div>
               <button type="button" class="btn-practice-set" id="btnPracticeFiltered" hidden>Luyện bộ này</button>
             </div>
             <div id="vocabListContainer" class="ios-list-group virtual-list">
@@ -170,7 +170,7 @@
                   <span class="mini-kpi-label">Chuỗi cao nhất</span>
                 </div>
                 <div class="mini-kpi">
-                  <span class="mini-kpi-num tabular" id="kpiSeenCount">0/1400</span>
+                  <span class="mini-kpi-num tabular" id="kpiSeenCount">0/3000</span>
                   <span class="mini-kpi-label">Đã tiếp xúc</span>
                 </div>
               </div>
@@ -224,7 +224,7 @@
             <div class="section-heading">Cụm từ cần chú ý</div>
             <div class="card list-card" id="weakWordsList"></div>
 
-            <div class="section-heading">Tiến độ theo 14 chủ đề</div>
+            <div class="section-heading">Tiến độ theo 30 chủ đề</div>
             <div class="card cat-progress-card" id="catProgressList"></div>
 
             <div class="section-heading">Sao lưu</div>
@@ -539,7 +539,7 @@
         <div class="sheet-grabber"></div>
         <div class="sheet-body confirm-body">
           <h3 class="confirm-title">Đặt lại toàn bộ dữ liệu học?</h3>
-          <p class="confirm-sub">Toàn bộ lượt học, lịch sử trả lời và mức độ ghi nhớ của 1.400 cụm từ sẽ trở về trạng thái ban đầu.</p>
+          <p class="confirm-sub">Toàn bộ lượt học, lịch sử trả lời và mức độ ghi nhớ của 3.000 cụm từ sẽ trở về trạng thái ban đầu.</p>
           <div class="milestone-actions">
             <button class="btn-danger-full" id="btnConfirmResetYes">Xóa và bắt đầu lại</button>
             <button class="btn-secondary-full" data-close-sheet>Hủy</button>

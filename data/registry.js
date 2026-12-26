@@ -1,41 +1,90 @@
-// TOEIC 1400 — Category Registry, Canonical ID Manifest & Lazy Rolling Loader
+// TOEIC & Native Fluency 3000 — Smart Category Registry, Canonical ID Manifest & Lazy Rolling Loader
 // Mỗi mục được nạp theo dạng tuple chuẩn:
 // [phrase, ipa, meaningVi, meaningEn, pos, exampleEn, exampleVi, excludePhrases?]
+// Tham khảo khung chuẩn: Oxford Phrase List, Oxford 3000/5000, Cambridge Collocations, NGSL/NAWL.
 
-window.TOEIC_CATEGORIES = {
-  meeting:   { label: 'Hội họp & Dự án',     short: 'Hội họp',    color: '#007AFF', tier: 'core' },
-  contract:  { label: 'Hợp đồng & Pháp lý',  short: 'Hợp đồng',   color: '#5856D6', tier: 'core' },
-  finance:   { label: 'Tài chính & Kế toán', short: 'Tài chính',  color: '#34C759', tier: 'core' },
-  hr:        { label: 'Nhân sự & Tuyển dụng',short: 'Nhân sự',    color: '#FF9500', tier: 'core' },
-  office:    { label: 'Văn phòng & Vận hành',short: 'Vận hành',   color: '#00C7BE', tier: 'core' },
-  customer:  { label: 'Khách hàng & Dịch vụ',short: 'Khách hàng', color: '#FF2D55', tier: 'core' },
-  shipping:  { label: 'Kho vận & Mua sắm',   short: 'Kho vận',    color: '#AF52DE', tier: 'core' },
-  marketing: { label: 'Tiếp thị & Kinh doanh',short: 'Tiếp thị',  color: '#FF6B35', tier: 'core' },
-  travel:    { label: 'Công tác & Sự kiện',  short: 'Công tác',   color: '#32ADE6', tier: 'core' },
-  grammar:   { label: 'Cụm giới từ & Thành ngữ', short: 'Giới từ', color: '#8E8E93', tier: 'core' },
-  // ── 4 Chủ đề điểm cao TOEIC Band 750–950+ (IDs 1001–1400, giữ nguyên ID 1–1000) ──
-  advanced:  { label: 'Từ vựng nâng cao',     short: '750+ Nâng cao', color: '#4F46E5', tier: 'high' },
-  traps:     { label: 'Bẫy Part 5/6 kinh điển', short: 'Bẫy P5/6',     color: '#DC2626', tier: 'high' },
-  notices:   { label: 'Thông báo & Email Part 7', short: 'Email P7',   color: '#0D9488', tier: 'high' },
-  analytics: { label: 'Số liệu, Xanh & Công nghệ', short: 'Số liệu',   color: '#CA8A04', tier: 'high' }
+window.TOEIC_TIERS = {
+  core:      { label: 'TOEIC Cốt lõi',       short: 'Cốt lõi',     color: '#007AFF' },
+  high:      { label: 'TOEIC 750+',          short: '750+',        color: '#4F46E5' },
+  speaking:  { label: 'Giao tiếp bản xứ',    short: 'Giao tiếp',   color: '#FF9500' },
+  writing:   { label: 'Đọc & Viết học thuật', short: 'Đọc & Viết', color: '#0D9488' },
+  realworld: { label: 'Đời sống & Hiện đại', short: 'Đời sống',    color: '#34C759' }
 };
 
-// Manifest cố định để giữ nguyên ID 1..1400 bất kể thứ tự tải cuốn chiếu
+window.TOEIC_CATEGORIES = {
+  // ── 10 Chủ đề TOEIC cốt lõi (IDs 1–1000, giữ nguyên) ───────────────────────
+  meeting:   { label: 'Hội họp & Dự án',        short: 'Hội họp',      color: '#007AFF', tier: 'core' },
+  contract:  { label: 'Hợp đồng & Pháp lý',     short: 'Hợp đồng',     color: '#5856D6', tier: 'core' },
+  finance:   { label: 'Tài chính & Kế toán',    short: 'Tài chính',    color: '#34C759', tier: 'core' },
+  hr:        { label: 'Nhân sự & Tuyển dụng',   short: 'Nhân sự',      color: '#FF9500', tier: 'core' },
+  office:    { label: 'Văn phòng & Vận hành',   short: 'Vận hành',     color: '#00C7BE', tier: 'core' },
+  customer:  { label: 'Khách hàng & Dịch vụ',   short: 'Khách hàng',   color: '#FF2D55', tier: 'core' },
+  shipping:  { label: 'Kho vận & Mua sắm',      short: 'Kho vận',      color: '#AF52DE', tier: 'core' },
+  marketing: { label: 'Tiếp thị & Kinh doanh',  short: 'Tiếp thị',     color: '#FF6B35', tier: 'core' },
+  travel:    { label: 'Công tác & Sự kiện',     short: 'Công tác',     color: '#32ADE6', tier: 'core' },
+  grammar:   { label: 'Cụm giới từ & Thành ngữ', short: 'Giới từ',     color: '#8E8E93', tier: 'core' },
+
+  // ── 4 Chủ đề TOEIC Band 750–950+ (IDs 1001–1400, giữ nguyên) ───────────────
+  advanced:  { label: 'Từ vựng nâng cao',       short: '750+ Nâng cao', color: '#4F46E5', tier: 'high' },
+  traps:     { label: 'Bẫy Part 5/6 kinh điển', short: 'Bẫy P5/6',      color: '#DC2626', tier: 'high' },
+  notices:   { label: 'Thông báo & Email P7',   short: 'Email P7',      color: '#0D9488', tier: 'high' },
+  analytics: { label: 'Số liệu, Xanh & Số hóa', short: 'Số liệu',       color: '#CA8A04', tier: 'high' },
+
+  // ── 6 Chủ đề Giao tiếp bản xứ (IDs 1401–2000) ──────────────────────────────
+  daily:     { label: 'Giao tiếp hằng ngày',    short: 'Hằng ngày',     color: '#FF9500', tier: 'speaking' },
+  opinions:  { label: 'Quan điểm & Tranh luận', short: 'Quan điểm',     color: '#F59E0B', tier: 'speaking' },
+  emotions:  { label: 'Cảm xúc & Phản xạ',      short: 'Cảm xúc',       color: '#EC4899', tier: 'speaking' },
+  phrasal1:  { label: 'Cụm động từ thiết yếu A', short: 'Phrasal A',    color: '#0EA5E9', tier: 'speaking' },
+  phrasal2:  { label: 'Cụm động từ thiết yếu B', short: 'Phrasal B',    color: '#6366F1', tier: 'speaking' },
+  idioms:    { label: 'Thành ngữ bản xứ',       short: 'Thành ngữ',     color: '#E11D48', tier: 'speaking' },
+
+  // ── 5 Chủ đề Đọc & Viết học thuật (IDs 2001–2500) ──────────────────────────
+  discourse: { label: 'Liên kết & Mạch lạc câu', short: 'Liên kết',     color: '#14B8A6', tier: 'writing' },
+  academic:  { label: 'Học thuật & Phân tích',   short: 'Học thuật',    color: '#0284C7', tier: 'writing' },
+  colloc1:   { label: 'Collocations Động–Danh',  short: 'Động–Danh',    color: '#7C3AED', tier: 'writing' },
+  colloc2:   { label: 'Collocations Tính–Danh',  short: 'Tính–Danh',    color: '#9333EA', tier: 'writing' },
+  writing:   { label: 'Viết chuyên nghiệp',      short: 'Viết Pro',     color: '#0F766E', tier: 'writing' },
+
+  // ── 5 Chủ đề Đời sống & Hiện đại (IDs 2501–3000) ───────────────────────────
+  tech:      { label: 'Công nghệ, Số hóa & AI',  short: 'Công nghệ',    color: '#2563EB', tier: 'realworld' },
+  health:    { label: 'Sức khỏe & Lối sống',     short: 'Sức khỏe',     color: '#16A34A', tier: 'realworld' },
+  society:   { label: 'Xã hội, GD & Môi trường', short: 'Xã hội',       color: '#059669', tier: 'realworld' },
+  media:     { label: 'Truyền thông & Văn hóa',  short: 'Văn hóa',      color: '#EA580C', tier: 'realworld' },
+  fluency:   { label: 'Diễn đạt nâng cao C1–C2', short: 'C1–C2',        color: '#BE185D', tier: 'realworld' }
+};
+
+// Manifest cố định để giữ nguyên ID 1..3000 bất kể thứ tự tải cuốn chiếu
 window.TOEIC_MANIFEST = [
-  { key: 'meeting',   file: 'data/cat_01_meeting.js',   count: 100, startId: 1 },
-  { key: 'contract',  file: 'data/cat_02_contract.js',  count: 100, startId: 101 },
-  { key: 'finance',   file: 'data/cat_03_finance.js',   count: 100, startId: 201 },
-  { key: 'hr',        file: 'data/cat_04_hr.js',        count: 100, startId: 301 },
-  { key: 'office',    file: 'data/cat_05_office.js',    count: 100, startId: 401 },
-  { key: 'customer',  file: 'data/cat_06_customer.js',  count: 100, startId: 501 },
-  { key: 'shipping',  file: 'data/cat_07_shipping.js',  count: 100, startId: 601 },
-  { key: 'marketing', file: 'data/cat_08_marketing.js', count: 100, startId: 701 },
-  { key: 'travel',    file: 'data/cat_09_travel.js',    count: 100, startId: 801 },
-  { key: 'grammar',   file: 'data/cat_10_grammar.js',   count: 100, startId: 901 },
-  { key: 'advanced',  file: 'data/cat_11_advanced.js',  count: 100, startId: 1001 },
-  { key: 'traps',     file: 'data/cat_12_traps.js',     count: 100, startId: 1101 },
-  { key: 'notices',   file: 'data/cat_13_notices.js',   count: 100, startId: 1201 },
-  { key: 'analytics', file: 'data/cat_14_analytics.js', count: 100, startId: 1301 }
+  { key: 'meeting',   file: 'data/cat_01_meeting.js',       count: 100, startId: 1 },
+  { key: 'contract',  file: 'data/cat_02_contract.js',      count: 100, startId: 101 },
+  { key: 'finance',   file: 'data/cat_03_finance.js',       count: 100, startId: 201 },
+  { key: 'hr',        file: 'data/cat_04_hr.js',            count: 100, startId: 301 },
+  { key: 'office',    file: 'data/cat_05_office.js',        count: 100, startId: 401 },
+  { key: 'customer',  file: 'data/cat_06_customer.js',      count: 100, startId: 501 },
+  { key: 'shipping',  file: 'data/cat_07_shipping.js',      count: 100, startId: 601 },
+  { key: 'marketing', file: 'data/cat_08_marketing.js',     count: 100, startId: 701 },
+  { key: 'travel',    file: 'data/cat_09_travel.js',        count: 100, startId: 801 },
+  { key: 'grammar',   file: 'data/cat_10_grammar.js',       count: 100, startId: 901 },
+  { key: 'advanced',  file: 'data/cat_11_advanced.js',      count: 100, startId: 1001 },
+  { key: 'traps',     file: 'data/cat_12_traps.js',         count: 100, startId: 1101 },
+  { key: 'notices',   file: 'data/cat_13_notices.js',       count: 100, startId: 1201 },
+  { key: 'analytics', file: 'data/cat_14_analytics.js',     count: 100, startId: 1301 },
+  { key: 'daily',     file: 'data/cat_15_daily_life.js',    count: 100, startId: 1401 },
+  { key: 'opinions',  file: 'data/cat_16_opinions.js',      count: 100, startId: 1501 },
+  { key: 'emotions',  file: 'data/cat_17_emotions.js',      count: 100, startId: 1601 },
+  { key: 'phrasal1',  file: 'data/cat_18_phrasal_core.js',  count: 100, startId: 1701 },
+  { key: 'phrasal2',  file: 'data/cat_19_phrasal_work.js',  count: 100, startId: 1801 },
+  { key: 'idioms',    file: 'data/cat_20_idioms.js',        count: 100, startId: 1901 },
+  { key: 'discourse', file: 'data/cat_21_discourse.js',     count: 100, startId: 2001 },
+  { key: 'academic',  file: 'data/cat_22_academic.js',      count: 100, startId: 2101 },
+  { key: 'colloc1',   file: 'data/cat_23_verbs_colloc.js',  count: 100, startId: 2201 },
+  { key: 'colloc2',   file: 'data/cat_24_adj_noun.js',      count: 100, startId: 2301 },
+  { key: 'writing',   file: 'data/cat_25_writing_pro.js',   count: 100, startId: 2401 },
+  { key: 'tech',      file: 'data/cat_26_tech_ai.js',       count: 100, startId: 2501 },
+  { key: 'health',    file: 'data/cat_27_health.js',        count: 100, startId: 2601 },
+  { key: 'society',   file: 'data/cat_28_society.js',       count: 100, startId: 2701 },
+  { key: 'media',     file: 'data/cat_29_media_culture.js', count: 100, startId: 2801 },
+  { key: 'fluency',   file: 'data/cat_30_fluency_c1.js',    count: 100, startId: 2901 }
 ];
 
 window.TOEIC_TOTAL_PHRASES = window.TOEIC_MANIFEST.reduce((s, m) => s + m.count, 0);
@@ -178,11 +227,15 @@ window.ToeicLoader = (() => {
     const missing = window.TOEIC_MANIFEST.filter((m) => !window.TOEIC_LOADED_KEYS.has(m.key));
     if (missing.length === 0) return Promise.resolve(true);
     if (allPromise) return allPromise;
-    allPromise = Promise.all(missing.map((m) => loadCategory(m.key)))
-      .then(() => {
-        allPromise = null;
-        return window.TOEIC_LOADED_KEYS.size === window.TOEIC_MANIFEST.length;
-      });
+    // Tải theo lô 6 file để tránh nghẽn mạng mobile khi mở Kho từ
+    allPromise = (async () => {
+      const BATCH = 6;
+      for (let i = 0; i < missing.length; i += BATCH) {
+        await Promise.all(missing.slice(i, i + BATCH).map((m) => loadCategory(m.key)));
+      }
+      allPromise = null;
+      return window.TOEIC_LOADED_KEYS.size === window.TOEIC_MANIFEST.length;
+    })();
     return allPromise;
   }
 

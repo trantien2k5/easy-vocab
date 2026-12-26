@@ -1,6 +1,6 @@
-# TOEIC 1400
+# English 3000 (Easy Vocab)
 
-Ứng dụng web học **1.400 cụm từ TOEIC song ngữ Anh – Việt** theo phong cách iOS tối giản, không cần backend hay bước build.
+Ứng dụng web học **3.000 cụm từ tiếng Anh song ngữ Anh – Việt** (chuẩn **Oxford Phrase List, Oxford 3000/5000, Cambridge Collocations, NGSL/NAWL**) theo phong cách iOS tối giản, giúp luyện đủ 4 kỹ năng **Nghe – Nói – Đọc – Viết** từ TOEIC đến giao tiếp bản xứ C1–C2, không cần backend hay bước build.
 
 ## Link deploy (sẵn sàng triển khai)
 
@@ -15,7 +15,7 @@
 
 ## Tính năng chính
 
-- **1.400 cụm từ TOEIC chuẩn** chia làm **14 chủ đề** (10 chủ đề nền tảng + 4 chủ đề nâng cao Band 750–950+), kèm phiên âm IPA, nghĩa Anh – Việt và câu ví dụ ngữ cảnh.
+- **3.000 cụm từ tiếng Anh chuẩn** chia làm **30 chủ đề × 100 cụm** thuộc **5 trụ cột kỹ năng** (*TOEIC Cốt lõi, TOEIC 750+, Giao tiếp bản xứ, Đọc & Viết học thuật, Đời sống & Hiện đại*), tham khảo từ **Oxford Phrase List, Oxford 3000/5000, Cambridge Collocations, NGSL/NAWL**, kèm phiên âm IPA, nghĩa Anh – Việt và câu ví dụ ngữ cảnh.
 - **Mức độ thành thạo 5 cấp theo đúng liên tiếp:**
   - `1` Mới nhớ · `2` Đang nhớ · `3` Quen thuộc · `4` Vững vàng · `5` Thành thạo (đúng 5 lần liên tiếp).
   - Trả lời sai sẽ đặt lại chuỗi đúng của cụm từ về `0` để củng cố lại từ đầu.
@@ -24,7 +24,7 @@
 - **Lưu trữ hoàn toàn bằng `IndexedDB`** (`toeic1000_db`): không dùng `localStorage`, hỗ trợ **Xuất / Nhập JSON** để sao lưu và khôi phục tiến độ.
 - **Phát âm bản xứ (Web Speech API):** tự ưu tiên giọng tiếng Anh tự nhiên (Neural / Enhanced), chọn Anh – Mỹ / Anh – Anh, nghe chậm `0.76x` và hiệu ứng âm thanh phản hồi nhẹ.
 - **Kho từ cuộn ảo (virtual scrolling):** tìm kiếm không dấu, lọc theo trạng thái và chủ đề, mượt ngay cả trên danh sách dài.
-- **PWA cài đặt như app thật & offline 100%:** có `manifest.webmanifest`, icon PNG chuẩn iOS/Android và Service Worker (`sw.js`) tự cache toàn bộ ứng dụng + 14 chủ đề (1.400 cụm) để học không cần mạng.
+- **PWA cài đặt như app thật & offline 100%:** có `manifest.webmanifest`, icon PNG chuẩn iOS/Android và Service Worker (`sw.js`) tự cache toàn bộ ứng dụng + 30 chủ đề (3.000 cụm) để học không cần mạng.
 - **3 chế độ câu hỏi:** `A → V`, `V → A`, `Điền từ` (Part 5/6) — hoặc `Mặc định` tự điều phối theo cấp độ (bắt buộc hỏi chủ động `V → A` ở bước từ cấp `4` lên cấp `5`).
 
 ## Cài đặt như ứng dụng (PWA)
@@ -67,15 +67,15 @@ easy-vocab/
 ├── assets/
 │   └── icons/                    # Bộ icon PNG/SVG cho iOS & Android
 ├── data/
-│   ├── registry.js               # Danh mục 14 chủ đề, manifest ID 1–1400 & ToeicLoader
-│   └── cat_01_meeting.js … cat_14_analytics.js
+│   ├── registry.js               # 5 trụ cột, 30 chủ đề, manifest ID 1–3000 & ToeicLoader
+│   └── cat_01_meeting.js … cat_30_fluency_c1.js
 └── src/
     ├── css/
     │   ├── base.css              # Design tokens, Light/Dark mode, layout chung, tab bar
     │   ├── home.css              # Header, Hero ring, metric pills, nút Học ngay
     │   ├── home-chart.css        # Biểu đồ 5 cột dọc & hàng cấp độ dùng chung
     │   ├── vocab.css             # Tab Kho từ (tìm kiếm, lọc, danh sách cuộn ảo)
-    │   ├── progress.css          # Tab Tiến độ (KPI, 5 cấp, hàng chờ, 14 chủ đề, sao lưu)
+    │   ├── progress.css          # Tab Tiến độ (KPI, 5 cấp, hàng chờ, 30 chủ đề, sao lưu)
     │   ├── quiz.css              # Màn trắc nghiệm, cloze & 4 đáp án
     │   ├── quiz-feedback.css     # Bảng giải thích trượt lên & hiệu ứng phát âm
     │   ├── sheets.css            # Modal shell, Cài đặt & iOS switches

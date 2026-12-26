@@ -285,10 +285,17 @@
   background: rgba(79, 70, 229, 0.14);
   color: #4F46E5;
   letter-spacing: 0.02em;
+  flex-shrink: 0;
 }
+.tier-pill-speaking { background: rgba(255, 149, 0, 0.14); color: #C26700; }
+.tier-pill-writing { background: rgba(13, 148, 136, 0.14); color: #0F766E; }
+.tier-pill-realworld { background: rgba(52, 199, 89, 0.14); color: #15803D; }
 
 [data-theme="dark"] .tier-pill {
   background: rgba(129, 140, 248, 0.22);
   color: #A5B4FC;
 }
+[data-theme="dark"] .tier-pill-speaking { background: rgba(255, 159, 10, 0.22); color: #FFB340; }
+[data-theme="dark"] .tier-pill-writing { background: rgba(45, 212, 191, 0.20); color: #5EEAD4; }
+[data-theme="dark"] .tier-pill-realworld { background: rgba(48, 209, 88, 0.20); color: #4ADE80; }
 
