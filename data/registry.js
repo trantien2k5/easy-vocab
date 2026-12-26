@@ -193,22 +193,25 @@ window.ToeicLoader = (() => {
       return Promise.resolve(false);
     }
 
+    let settled = false;
     const promise = new Promise((resolve) => {
       const script = document.createElement('script');
       script.src = meta.file;
       script.async = true;
       script.onload = () => {
+        settled = true;
         inFlight.delete(key);
         resolve(window.TOEIC_LOADED_KEYS.has(key));
       };
       script.onerror = () => {
+        settled = true;
         inFlight.delete(key);
         resolve(false);
       };
       document.head.appendChild(script);
     });
 
-    inFlight.set(key, promise);
+    if (!settled) inFlight.set(key, promise);
     return promise;
   }
 
