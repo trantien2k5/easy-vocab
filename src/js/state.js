@@ -299,7 +299,6 @@
     feedbackSheet: $('feedbackSheet'),
     feedbackIcon: $('feedbackIcon'),
     feedbackVerdict: $('feedbackVerdict'),
-    feedbackSchedule: $('feedbackSchedule'),
     feedbackStreakPill: $('feedbackStreakPill'),
     fbPhrase: $('fbPhrase'),
     fbIpa: $('fbIpa'),

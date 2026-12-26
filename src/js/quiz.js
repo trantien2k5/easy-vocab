@@ -311,7 +311,6 @@
     el.feedbackVerdict.textContent = isCorrect
       ? (result.graduated ? 'Đã thành thạo!' : 'Chính xác!')
       : 'Chưa chính xác';
-    el.feedbackSchedule.textContent = result.label;
 
     if (isCorrect && App.state.streak >= 2) {
       el.feedbackStreakPill.hidden = false;
