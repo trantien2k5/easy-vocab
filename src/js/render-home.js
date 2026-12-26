@@ -13,8 +13,7 @@
     runtime,
     el,
     escapeHtml,
-    getSummaryCounts,
-    getWeakestCategory
+    getSummaryCounts
   } = App;
 
 function setActiveChip(container, selector, dataKey, value) {
@@ -125,17 +124,6 @@ function setActiveChip(container, selector, dataKey, value) {
 
   function renderHome() {
     const c = getSummaryCounts();
-
-    // Chỉ hiện gợi ý ngắn gọn khi có chủ đề yếu rõ rệt
-    const weakest = getWeakestCategory();
-    if (weakest && weakest.meta && weakest.pct < 85) {
-      runtime.weakestCatKey = weakest.key;
-      el.homeQueueText.textContent = `${weakest.meta.label} · ${weakest.pct}%`;
-      el.homeQueueHint.hidden = false;
-    } else {
-      runtime.weakestCatKey = null;
-      el.homeQueueHint.hidden = true;
-    }
 
     // Biểu đồ cột dọc 5 cấp độ thành thạo (Cấp 1 -> 5, GPU scaleY 60fps)
     const lv = c.levels;

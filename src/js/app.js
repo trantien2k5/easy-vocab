@@ -65,11 +65,6 @@
     el.btnStartQuiz.addEventListener('click', () => openQuiz());
     el.btnGoProgress.addEventListener('click', () => switchTab('progress'));
 
-    el.homeQueueHint.addEventListener('click', () => {
-      if (runtime.weakestCatKey) openCategoryInList(runtime.weakestCatKey);
-      else openQuiz();
-    });
-
     el.btnOpenSettings.addEventListener('click', () => {
       syncSettingsUI();
       openSheet(el.settingsSheet);

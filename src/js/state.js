@@ -211,8 +211,6 @@
     // Home
     btnOpenSettings: $('btnOpenSettings'),
     btnStartQuiz: $('btnStartQuiz'),
-    homeQueueHint: $('homeQueueHint'),
-    homeQueueText: $('homeQueueText'),
     btnGoProgress: $('btnGoProgress'),
     hmBar5: $('hmBar5'),
     hmBar4: $('hmBar4'),
