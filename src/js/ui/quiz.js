@@ -536,9 +536,11 @@
     }
 
     if (savedDailyStreak && typeof savedDailyStreak === 'object') {
+      const dsCount = Number.isFinite(savedDailyStreak.count) ? Math.max(0, savedDailyStreak.count) : 0;
+      const dsBest = Number.isFinite(savedDailyStreak.best) ? Math.max(0, savedDailyStreak.best) : 0;
       runtime.dailyStreak = {
-        count: Number.isFinite(savedDailyStreak.count) ? Math.max(0, savedDailyStreak.count) : 0,
-        best: Number.isFinite(savedDailyStreak.best) ? Math.max(0, savedDailyStreak.best) : 0,
+        count: dsCount,
+        best: Math.max(dsBest, dsCount),
         lastDate: typeof savedDailyStreak.lastDate === 'string' ? savedDailyStreak.lastDate : ''
       };
     } else {

@@ -6,7 +6,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'toeic1400-cache-v27';
+const CACHE_NAME = 'toeic1400-cache-v29';
 const AUDIO_CACHE_NAME = 'toeic-audio-v1';
 
 const PRECACHE_ASSETS = [
@@ -82,11 +82,32 @@ self.addEventListener('install', (event) => {
     for (let i = 0; i < PRECACHE_ASSETS.length; i += BATCH_SIZE) {
       const batch = PRECACHE_ASSETS.slice(i, i + BATCH_SIZE);
       await Promise.allSettled(
-        batch.map((asset) => cache.add(asset).catch(() => {}))
+        batch.map((asset) => cache.add(new Request(asset, { cache: 'no-cache' })).catch(() => {}))
       );
     }
-    await self.skipWaiting();
+    // Lần cài đầu tiên kích hoạt ngay; khi cập nhật sẽ chờ người dùng bấm "Cập nhật"
+    // để tránh trộn JS/CSS cũ trong bộ nhớ với cache mới.
+    if (!self.registration.active) {
+      await self.skipWaiting();
+    }
   })());
+});
+
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (!data || typeof data !== 'object') return;
+  if (data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+    return;
+  }
+  if (data.type === 'GET_VERSION') {
+    const reply = { type: 'SW_VERSION', version: CACHE_NAME };
+    if (event.ports && event.ports[0]) {
+      event.ports[0].postMessage(reply);
+    } else if (event.source && typeof event.source.postMessage === 'function') {
+      event.source.postMessage(reply);
+    }
+  }
 });
 
 self.addEventListener('activate', (event) => {

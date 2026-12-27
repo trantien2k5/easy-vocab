@@ -352,3 +352,203 @@
   flex-shrink: 0;
 }
 
+/* Pull-to-Refresh Indicator (GPU compositor only, no backdrop-filter) */
+.ptr-pill {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 50%;
+  transform: translate3d(-50%, -72px, 0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 85;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--sep);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  transition: transform 0.22s var(--ease-ios), opacity 0.18s ease;
+}
+
+.ptr-pill.is-dragging {
+  transition: none;
+}
+
+.ptr-pill.is-ready,
+.ptr-pill.is-loading {
+  color: var(--blue);
+  border-color: rgba(0, 122, 255, 0.28);
+}
+
+.ptr-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  will-change: transform;
+}
+
+@keyframes ptr-spin {
+  to { transform: rotate(360deg); }
+}
+
+.ptr-pill.is-loading .ptr-icon {
+  animation: ptr-spin 0.72s linear infinite;
+}
+
+/* Persistent PWA Update Banner (GPU compositor only, no backdrop-filter) */
+.pwa-update-banner {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 14px;
+  right: 14px;
+  z-index: 88;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 9px 9px 13px;
+  border-radius: 16px;
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  border: 1px solid rgba(0, 122, 255, 0.28);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  transform: translate3d(0, -110px, 0);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  transition: transform 0.28s var(--ease-spring), opacity 0.2s ease, visibility 0s linear 0.28s;
+}
+
+.pwa-update-banner.show {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.28s var(--ease-spring), opacity 0.2s ease, visibility 0s;
+}
+
+.pwa-update-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+  flex-shrink: 0;
+}
+
+.pwa-update-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pwa-update-btn {
+  height: 31px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--blue);
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: transform 0.12s var(--ease-ios), opacity 0.12s ease;
+}
+
+.pwa-update-btn:active {
+  transform: scale3d(0.94, 0.94, 1);
+  opacity: 0.85;
+}
+
+.pwa-update-btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.pwa-update-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: opacity 0.12s ease, transform 0.12s var(--ease-ios);
+}
+
+.pwa-update-close:active {
+  opacity: 0.6;
+  transform: scale3d(0.9, 0.9, 1);
+}
+
+/* PWA Version & Update Check Card inside Settings */
+.pwa-version-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--sep);
+  box-shadow: var(--shadow-card);
+}
+
+.pwa-version-card.has-update {
+  border-color: rgba(0, 122, 255, 0.36);
+  background: linear-gradient(135deg, rgba(10, 132, 255, 0.08) 0%, rgba(10, 132, 255, 0.02) 100%);
+}
+
+[data-theme="dark"] .pwa-version-card.has-update {
+  background: linear-gradient(135deg, rgba(10, 132, 255, 0.18) 0%, rgba(10, 132, 255, 0.06) 100%);
+}
+
+.pwa-version-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.pwa-version-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.pwa-version-sub {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+.pwa-version-card.has-update .pwa-version-sub {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.pwa-version-btn {
+  padding: 7px 13px;
+  font-size: 12.5px;
+  flex-shrink: 0;
+}
+
+.pwa-version-card.has-update .pwa-version-btn {
+  background: var(--blue);
+  color: #FFFFFF;
+}
+

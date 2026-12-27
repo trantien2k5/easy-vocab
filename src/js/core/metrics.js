@@ -210,6 +210,8 @@
   // ── Daily Study Streak (UI badge only; SRS scheduler stays 100% turn-based) ──
   function getLocalDateKey(offsetDays = 0) {
     const d = new Date();
+    // Khóa giờ trưa trước khi cộng/trừ ngày để miễn nhiễm hoàn toàn với lệch DST
+    d.setHours(12, 0, 0, 0);
     if (offsetDays) d.setDate(d.getDate() + offsetDays);
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -221,24 +223,29 @@
     const ds = runtime.dailyStreak || { count: 0, best: 0, lastDate: '' };
     const today = getLocalDateKey(0);
     const yesterday = getLocalDateKey(-1);
-    const best = Number.isFinite(ds.best) ? ds.best : 0;
+    const rawCount = Number.isFinite(ds.count) ? Math.max(0, ds.count) : 0;
+    const rawBest = Number.isFinite(ds.best) ? Math.max(0, ds.best) : 0;
     if (ds.lastDate === today) {
-      return { count: Math.max(0, ds.count || 0), best, doneToday: true };
+      return { count: rawCount, best: Math.max(rawBest, rawCount), doneToday: rawCount > 0 };
     }
     if (ds.lastDate === yesterday) {
-      return { count: Math.max(0, ds.count || 0), best, doneToday: false };
+      return { count: rawCount, best: Math.max(rawBest, rawCount), doneToday: false };
     }
-    return { count: 0, best, doneToday: false };
+    return { count: 0, best: rawBest, doneToday: false };
   }
 
   function recordDailyActivity() {
+    // Chặn ghi đè trước khi IndexedDB nạp xong để không bao giờ xóa mất chuỗi ngày cũ
+    if (!runtime.dbReady) return false;
     const today = getLocalDateKey(0);
     const yesterday = getLocalDateKey(-1);
     const cur = runtime.dailyStreak || { count: 0, best: 0, lastDate: '' };
-    if (cur.lastDate === today) return false;
+    const curCount = Number.isFinite(cur.count) ? Math.max(0, cur.count) : 0;
+    const curBest = Number.isFinite(cur.best) ? Math.max(0, cur.best) : 0;
+    if (cur.lastDate === today && curCount > 0) return false;
 
-    const nextCount = cur.lastDate === yesterday ? (cur.count || 0) + 1 : 1;
-    const nextBest = Math.max(cur.best || 0, nextCount);
+    const nextCount = cur.lastDate === yesterday ? curCount + 1 : 1;
+    const nextBest = Math.max(curBest, nextCount);
     runtime.dailyStreak = { count: nextCount, best: nextBest, lastDate: today };
     runtime.dirtyTabs.home = true;
     if (App.DB) {

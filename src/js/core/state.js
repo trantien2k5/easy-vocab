@@ -226,8 +226,6 @@
     examDoneCount: $('examDoneCount'),
     examAccText: $('examAccText'),
     examBankCount: $('examBankCount'),
-    examPartsStrip: $('examPartsStrip'),
-    examTestsStrip: $('examTestsStrip'),
     btnStartExam: $('btnStartExam'),
     examSourceNote: $('examSourceNote'),
     btnImportExamJson: $('btnImportExamJson'),
@@ -386,7 +384,19 @@
     btnPracticeThisWord: $('btnPracticeThisWord'),
 
     resetSheet: $('resetSheet'),
-    btnConfirmResetYes: $('btnConfirmResetYes')
+    btnConfirmResetYes: $('btnConfirmResetYes'),
+
+    // PWA Update & Pull-to-refresh
+    pullRefreshPill: $('pullRefreshPill'),
+    pullRefreshIcon: $('pullRefreshIcon'),
+    pullRefreshText: $('pullRefreshText'),
+    pwaUpdateBanner: $('pwaUpdateBanner'),
+    pwaUpdateText: $('pwaUpdateText'),
+    btnApplyUpdate: $('btnApplyUpdate'),
+    btnDismissUpdate: $('btnDismissUpdate'),
+    pwaVersionCard: $('pwaVersionCard'),
+    pwaVersionSub: $('pwaVersionSub'),
+    btnCheckUpdate: $('btnCheckUpdate')
   };
 
 

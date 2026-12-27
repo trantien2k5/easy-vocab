@@ -187,7 +187,7 @@ function setActiveChip(container, selector, dataKey, value) {
     if (el.homeStreakPill && el.homeStreakCount && typeof App.getEffectiveDailyStreak === 'function') {
       const ds = App.getEffectiveDailyStreak();
       const key = `${ds.count}|${ds.best}|${ds.doneToday ? 1 : 0}`;
-      if (lastHomeStreakKey !== key) {
+      if (lastHomeStreakKey !== key || (runtime.dbReady && !lastHomeStreakHydrated)) {
         const grew = lastHomeStreakHydrated && ds.doneToday && ds.count > lastHomeStreakCount;
         lastHomeStreakKey = key;
         lastHomeStreakCount = ds.count;
@@ -208,6 +208,7 @@ function setActiveChip(container, selector, dataKey, value) {
 
         if (grew) {
           el.homeStreakPill.classList.remove('streak-pop');
+          void el.homeStreakPill.offsetWidth;
           requestAnimationFrame(() => {
             if (el.homeStreakPill) el.homeStreakPill.classList.add('streak-pop');
           });

@@ -7,7 +7,7 @@
   'use strict';
 
   const App = window.ToeicApp;
-  const { DB, AudioEngine, el, escapeHtml, showToast, triggerHaptic } = App;
+  const { DB, AudioEngine, runtime, el, escapeHtml, showToast, triggerHaptic } = App;
 
   const EXAM_META_KEY = 'exam_progress';
   const EXAM_BANK_KEY = 'exam_bank';
@@ -26,17 +26,118 @@
     done: 0,
     correct: 0,
     wrong: 0,
-    partFilter: 'all', // 'all' | '2' | '5' | '6' | '7' | ...
-    testFilter: 'all', // 'all' | '1' .. '10'
     bankLabel: '',
     questions: [],
     answeredIds: {}, // id -> 1 (correct) | 0 (wrong)
+    lastQId: null,
     queue: [],
     cursor: 0,
     current: null,
     open: false,
     answered: false
   };
+
+  // Bộ từ khóa nhận diện dạng câu ngữ pháp dễ học, tần suất cao & dễ ăn điểm trong TOEIC
+  const PREP_CONJ_WORDS = new Set([
+    'in', 'on', 'at', 'by', 'to', 'of', 'for', 'with', 'from', 'into', 'onto',
+    'within', 'during', 'through', 'across', 'among', 'between', 'beside',
+    'despite', 'although', 'though', 'while', 'whereas', 'unless', 'until',
+    'since', 'before', 'after', 'because', 'however', 'therefore', 'moreover',
+    'instead', 'otherwise', 'nonetheless', 'nevertheless', 'besides', 'except',
+    'regarding', 'concerning', 'following', 'without', 'against', 'toward'
+  ]);
+  const PRONOUN_WORDS = new Set([
+    'i', 'me', 'my', 'mine', 'myself', 'you', 'your', 'yours', 'yourself',
+    'he', 'him', 'his', 'himself', 'she', 'her', 'hers', 'herself',
+    'it', 'its', 'itself', 'we', 'us', 'our', 'ours', 'ourselves',
+    'they', 'them', 'their', 'theirs', 'themselves',
+    'who', 'whom', 'whose', 'which', 'that', 'whoever', 'whatever',
+    'this', 'these', 'those', 'each', 'every', 'both', 'neither', 'either', 'anybody', 'everyone'
+  ]);
+
+  function commonPrefixLen(a, b) {
+    const n = Math.min(a.length, b.length);
+    let i = 0;
+    while (i < n && a.charCodeAt(i) === b.charCodeAt(i)) i += 1;
+    return i;
+  }
+
+  // Phát hiện nhanh dạng câu dễ ăn điểm dựa trên cấu trúc 4 đáp án
+  function detectEasyHighYieldSkill(q) {
+    const opts = q.options.map((o) => o.toLowerCase().trim());
+    // 1. Word Family (từ loại — dạng xuất hiện nhiều nhất & dễ nắm mẹo nhất!)
+    let sharedPairs = 0;
+    for (let i = 0; i < opts.length; i++) {
+      if (opts[i].includes(' ') || opts[i].length < 4) continue;
+      for (let j = i + 1; j < opts.length; j++) {
+        if (opts[j].includes(' ') || opts[j].length < 4) continue;
+        if (commonPrefixLen(opts[i], opts[j]) >= 4) sharedPairs += 1;
+      }
+    }
+    if (sharedPairs >= 3) return { bonus: 22, label: 'Từ loại' };
+
+    // 2. Đại từ / sở hữu
+    let pronHits = 0;
+    for (const o of opts) if (PRONOUN_WORDS.has(o)) pronHits += 1;
+    if (pronHits >= 3) return { bonus: 16, label: 'Đại từ' };
+
+    // 3. Giới từ & Liên từ
+    let prepHits = 0;
+    for (const o of opts) {
+      const first = o.split(/\s+/)[0];
+      if (PREP_CONJ_WORDS.has(o) || PREP_CONJ_WORDS.has(first)) prepHits += 1;
+    }
+    if (prepHits >= 2) return { bonus: 15, label: 'Giới/Liên từ' };
+
+    // 4. Dạng / thì động từ
+    let verbHits = 0;
+    for (const o of opts) {
+      if (/(?:ing|ed)$/.test(o) || /^(?:to|will|have|has|had|is|are|was|were|be|being|been)\s+/.test(o)) {
+        verbHits += 1;
+      }
+    }
+    if (verbHits >= 2) return { bonus: 12, label: 'Động từ' };
+
+    return { bonus: 0, label: '' };
+  }
+
+  // Điểm tối ưu: vừa dễ học + dễ lấy điểm + xuất hiện nhiều + cá nhân hóa theo kết quả đã làm
+  function computeOptimalExamScore(q) {
+    // 1. Tỷ trọng & tần suất xuất hiện thực tế trong đề TOEIC
+    let score = q.part === 5 ? 30 : (q.part === 2 ? 26 : (q.part === 6 ? 18 : 10));
+
+    // 2. Độ dễ đọc & tốc độ học (ưu tiên câu ngắn, đoạn đơn ngắn trước đoạn kép/ba dài)
+    const pLen = q.passage ? q.passage.length : 0;
+    const qLen = q.question ? q.question.length : 0;
+    if (pLen === 0 && qLen <= 115) score += 16;
+    else if (pLen === 0) score += 10;
+    else if (pLen <= 600) score += 10;
+    else if (pLen <= 1050) score += 4;
+    else score -= 6;
+
+    // 3. Dạng câu dễ lấy điểm & lặp lại nhiều (từ loại, đại từ, giới/liên từ, động từ)
+    if (q.part === 5 || q.part === 6) {
+      score += detectEasyHighYieldSkill(q).bonus;
+    }
+
+    // 4. Cá nhân hóa theo tiến độ học của người dùng (turn-based)
+    const mark = examState.answeredIds[q.id];
+    if (mark === 0) score += 32;            // Từng làm sai -> ưu tiên ôn lấy chắc điểm
+    else if (mark === undefined) score += 24; // Chưa làm -> quét kiến thức mới ROI cao
+    else score -= 28;                       // Đã làm đúng -> lùi xuống để học câu khác
+
+    // Tránh lặp ngay câu vừa làm
+    if (examState.lastQId && q.id === examState.lastQId) score -= 50;
+
+    // Nhiễu nhẹ để mỗi phiên đa dạng, không đóng khung 1 thứ tự cứng
+    return score + Math.random() * 6;
+  }
+
+  function buildOptimalQueue(pool) {
+    const scored = pool.map((q) => ({ q, score: computeOptimalExamScore(q) }));
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map((x) => x.q);
+  }
 
   let paddingTimer = null;
   let examSpeakTimer = null;
@@ -60,9 +161,8 @@
     examState.done = 0;
     examState.correct = 0;
     examState.wrong = 0;
-    examState.partFilter = 'all';
-    examState.testFilter = 'all';
     examState.answeredIds = {};
+    examState.lastQId = null;
     examState.queue = [];
     examState.cursor = 0;
     examState.current = null;
@@ -116,23 +216,13 @@
     examState.bankLabel = sample.sourceLabel || 'Mẫu minh họa chuẩn ETS';
   }
 
-  function getFilteredQuestions() {
-    const pFilter = examState.partFilter;
-    const tFilter = examState.testFilter;
-    if (pFilter === 'all' && tFilter === 'all') return examState.questions;
-    const pNum = pFilter === 'all' ? 0 : Number(pFilter);
-    const tNum = tFilter === 'all' ? 0 : Number(tFilter);
-    return examState.questions.filter((q) => (!pNum || q.part === pNum) && (!tNum || q.test === tNum));
-  }
-
   function persistExamProgress() {
     if (!DB) return;
     DB.setMeta(EXAM_META_KEY, {
       done: examState.done,
       correct: examState.correct,
       wrong: examState.wrong,
-      partFilter: examState.partFilter,
-      testFilter: examState.testFilter,
+      lastQId: examState.lastQId,
       answeredIds: examState.answeredIds
     });
   }
@@ -140,127 +230,31 @@
   function renderExamHome() {
     if (!el.examDoneCount) return;
     const total = examState.questions.length;
-    const filteredCount = getFilteredQuestions().length;
     const acc = examState.done > 0 ? `${Math.round((examState.correct / examState.done) * 100)}%` : '—';
     el.examDoneCount.textContent = String(examState.done);
     el.examAccText.textContent = acc;
     el.examBankCount.textContent = String(total);
     if (el.examSourceNote) el.examSourceNote.textContent = examState.bankLabel;
-
-    // Build Part filter chips based on available questions (scoped by selected Test if any)
-    if (el.examPartsStrip) {
-      const tNum = examState.testFilter === 'all' ? 0 : Number(examState.testFilter);
-      const testCounts = new Set();
-      const counts = new Map();
-      let scopedTotal = 0;
-      for (let i = 0; i < examState.questions.length; i++) {
-        const q = examState.questions[i];
-        if (q.test > 0) testCounts.add(q.test);
-        if (!tNum || q.test === tNum) {
-          scopedTotal += 1;
-          counts.set(q.part, (counts.get(q.part) || 0) + 1);
-        }
-      }
-      if (examState.testFilter !== 'all' && !testCounts.has(tNum)) {
-        examState.testFilter = 'all';
-        scopedTotal = 0;
-        counts.clear();
-        for (let i = 0; i < examState.questions.length; i++) {
-          const pt = examState.questions[i].part;
-          scopedTotal += 1;
-          counts.set(pt, (counts.get(pt) || 0) + 1);
-        }
-      }
-      if (examState.partFilter !== 'all' && !counts.has(Number(examState.partFilter))) {
-        examState.partFilter = 'all';
-      }
-      const chips = [
-        `<button type="button" class="exam-part-chip ${examState.partFilter === 'all' ? 'chip-active' : ''}" data-exam-part="all">Tất cả <span>${scopedTotal}</span></button>`
-      ];
-      const sortedParts = Array.from(counts.keys()).sort((a, b) => a - b);
-      for (const pt of sortedParts) {
-        const key = String(pt);
-        const label = PART_LABELS[pt] || `Part ${pt}`;
-        chips.push(
-          `<button type="button" class="exam-part-chip ${examState.partFilter === key ? 'chip-active' : ''}" data-exam-part="${key}">${label} <span>${counts.get(pt)}</span></button>`
-        );
-      }
-      el.examPartsStrip.innerHTML = chips.join('');
-
-      if (el.examTestsStrip) {
-        if (testCounts.size > 1) {
-          el.examTestsStrip.hidden = false;
-          const tChips = [
-            `<button type="button" class="exam-test-chip ${examState.testFilter === 'all' ? 'chip-active' : ''}" data-exam-test="all">Mọi đề</button>`
-          ];
-          const sortedTests = Array.from(testCounts).sort((a, b) => a - b);
-          for (const t of sortedTests) {
-            const key = String(t);
-            tChips.push(
-              `<button type="button" class="exam-test-chip ${examState.testFilter === key ? 'chip-active' : ''}" data-exam-test="${key}">Test ${t}</button>`
-            );
-          }
-          el.examTestsStrip.innerHTML = tChips.join('');
-        } else {
-          el.examTestsStrip.hidden = true;
-          el.examTestsStrip.innerHTML = '';
-        }
-      }
-    }
-    if (el.btnStartExam) {
-      el.btnStartExam.disabled = filteredCount === 0;
-      const titleEl = el.btnStartExam.querySelector('.btn-hero-title');
-      if (titleEl) {
-        titleEl.textContent = examState.testFilter !== 'all'
-          ? `Làm Test ${examState.testFilter}`
-          : 'Làm đề';
-      }
-    }
-  }
-
-  function shuffleCopy(arr) {
-    const out = arr.slice();
-    for (let i = out.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const tmp = out[i];
-      out[i] = out[j];
-      out[j] = tmp;
-    }
-    return out;
+    if (el.btnStartExam) el.btnStartExam.disabled = total === 0;
   }
 
   async function openExam() {
     if (examOpening) return;
     examOpening = true;
     try {
+      // Chờ nạp IndexedDB chính xong để tránh recordDailyActivity() ghi đè mất chuỗi ngày cũ
+      if (runtime && !runtime.dbReady && runtime.readyPromise) {
+        await runtime.readyPromise;
+      }
       if (!examReady && examReadyPromise) {
         await examReadyPromise;
       }
-      const pool = getFilteredQuestions();
-      if (!pool.length) {
-        showToast('Chưa có câu hỏi ở phần này.');
+      if (!examState.questions.length) {
+        showToast('Chưa có câu hỏi luyện thi.');
         return;
       }
-      // Chọn 1 Test cụ thể -> làm đúng thứ tự đề thi thật (101 -> 200); chọn Tất cả -> ưu tiên câu chưa làm / hay sai
-      if (examState.testFilter !== 'all') {
-        const ordered = pool.slice().sort((a, b) => (a.number || 0) - (b.number || 0));
-        const firstUnseen = ordered.findIndex((q) => examState.answeredIds[q.id] === undefined);
-        examState.queue = ordered;
-        examState.cursor = firstUnseen >= 0 ? firstUnseen : 0;
-      } else {
-        const unseen = [];
-        const wrong = [];
-        const mastered = [];
-        for (let i = 0; i < pool.length; i++) {
-          const q = pool[i];
-          const mark = examState.answeredIds[q.id];
-          if (mark === undefined) unseen.push(q);
-          else if (mark === 0) wrong.push(q);
-          else mastered.push(q);
-        }
-        examState.queue = [...shuffleCopy(unseen), ...shuffleCopy(wrong), ...shuffleCopy(mastered)];
-        examState.cursor = 0;
-      }
+      examState.queue = buildOptimalQueue(examState.questions);
+      examState.cursor = 0;
       examState.open = true;
       if (AudioEngine) AudioEngine.unlock();
       el.examView.classList.add('open');
@@ -296,10 +290,12 @@
     el.examBody.scrollTop = 0;
 
     const partLabel = PART_LABELS[q.part] || `Part ${q.part}`;
-    el.examPartPill.textContent = q.topic ? `${partLabel} · ${q.topic}` : partLabel;
-    el.examCounter.textContent = q.number > 0 && examState.testFilter !== 'all'
-      ? `Câu ${q.number}`
-      : `${(examState.cursor % examState.queue.length) + 1} / ${examState.queue.length}`;
+    const skillTag = (q.part === 5 || q.part === 6) ? detectEasyHighYieldSkill(q).label : '';
+    const chipParts = [partLabel];
+    if (skillTag) chipParts.push(skillTag);
+    else if (q.topic) chipParts.push(q.topic);
+    el.examPartPill.textContent = chipParts.join(' · ');
+    el.examCounter.textContent = `${(examState.cursor % examState.queue.length) + 1} / ${examState.queue.length}`;
 
     if (q.passage) {
       el.examPassageCard.hidden = false;
@@ -350,6 +346,7 @@
     examState.done += 1;
     if (isCorrect) examState.correct += 1;
     else examState.wrong += 1;
+    examState.lastQId = q.id;
     examState.answeredIds[q.id] = isCorrect ? 1 : 0;
     persistExamProgress();
     if (typeof App.recordDailyActivity === 'function') App.recordDailyActivity();
@@ -402,8 +399,8 @@
     examState.cursor += 1;
     if (examState.cursor >= examState.queue.length) {
       examState.cursor = 0;
-      examState.queue = shuffleCopy(examState.queue);
-      showToast('Đã hoàn thành 1 vòng — bắt đầu trộn lại!');
+      examState.queue = buildOptimalQueue(examState.questions);
+      showToast('Đã tối ưu lại vòng luyện mới!');
     }
     loadExamQuestion();
   }
@@ -497,8 +494,7 @@
         examState.done = Number.isFinite(savedProgress.done) ? savedProgress.done : 0;
         examState.correct = Number.isFinite(savedProgress.correct) ? savedProgress.correct : 0;
         examState.wrong = Number.isFinite(savedProgress.wrong) ? savedProgress.wrong : 0;
-        examState.partFilter = typeof savedProgress.partFilter === 'string' ? savedProgress.partFilter : 'all';
-        examState.testFilter = typeof savedProgress.testFilter === 'string' ? savedProgress.testFilter : 'all';
+        examState.lastQId = typeof savedProgress.lastQId === 'string' ? savedProgress.lastQId : null;
         examState.answeredIds = savedProgress.answeredIds && typeof savedProgress.answeredIds === 'object'
           ? savedProgress.answeredIds
           : {};
@@ -517,22 +513,6 @@
       el.btnExamSettings.addEventListener('click', () => {
         App.syncSettingsUI();
         App.openSheet(el.settingsSheet);
-      });
-    }
-    el.examPartsStrip.addEventListener('click', (e) => {
-      const chip = e.target.closest('[data-exam-part]');
-      if (!chip) return;
-      examState.partFilter = chip.dataset.examPart;
-      persistExamProgress();
-      renderExamHome();
-    });
-    if (el.examTestsStrip) {
-      el.examTestsStrip.addEventListener('click', (e) => {
-        const chip = e.target.closest('[data-exam-test]');
-        if (!chip) return;
-        examState.testFilter = chip.dataset.examTest;
-        persistExamProgress();
-        renderExamHome();
       });
     }
     el.examOptions.addEventListener('click', (e) => {

@@ -65,7 +65,21 @@
     el.btnStartQuiz.addEventListener('click', () => openQuiz());
     el.btnGoProgress.addEventListener('click', () => switchTab('progress'));
     if (el.homeStreakPill) {
-      el.homeStreakPill.addEventListener('click', () => switchTab('progress'));
+      el.homeStreakPill.addEventListener('click', () => {
+        if (typeof App.getEffectiveDailyStreak !== 'function') return;
+        const ds = App.getEffectiveDailyStreak();
+        if (ds.doneToday) {
+          showToast(ds.best > ds.count
+            ? `Chuỗi ${ds.count} ngày · Kỷ lục ${ds.best} ngày`
+            : `Chuỗi ${ds.count} ngày liên tiếp — giữ vững nhé!`);
+        } else if (ds.count > 0) {
+          showToast(`Học 1 câu hôm nay để giữ chuỗi ${ds.count} ngày!`);
+        } else {
+          showToast(ds.best > 0
+            ? `Học 1 câu để bắt đầu lại (kỷ lục ${ds.best} ngày)`
+            : 'Học 1 câu để bắt đầu chuỗi ngày!');
+        }
+      });
     }
 
     el.btnOpenSettings.addEventListener('click', () => {
@@ -417,6 +431,16 @@
         populateVoiceDropdown();
       });
     }
+
+    // Cập nhật lại trạng thái ngọn lửa khi mở lại PWA từ nền (tránh kẹt ngày cũ qua 00:00)
+    const syncStreakOnResume = () => {
+      if (runtime.activeTab === 'home') renderHome();
+      else runtime.dirtyTabs.home = true;
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncStreakOnResume();
+    });
+    window.addEventListener('focus', syncStreakOnResume);
 
     // Render nhanh ngay lần đầu với chỉ 1 file dữ liệu (~27 KB), tải cuốn chiếu phần còn lại khi cần
     refreshAllVisibleViews();

@@ -370,6 +370,19 @@ runSection('PWA & SW Contract', () => {
   check('SW precache covers 100% of app files', uncached.length === 0, uncached.join(', '));
   check('SW guards GET & http(s) protocol', /req\.method\s*!==\s*'GET'/.test(swCode) && /url\.protocol\s*!==\s*'http:'/.test(swCode));
   check('SW cleans old cache versions on activate', /startsWith\('toeic1400-cache-'\)/.test(swCode) && /caches\.delete/.test(swCode));
+  check('SW supports message handshake (SKIP_WAITING & GET_VERSION)', events.has('message') && /SKIP_WAITING/.test(swCode) && /GET_VERSION/.test(swCode));
+  check('SW waits for user update when already active', /if\s*\(\s*!self\.registration\.active\s*\)\s*\{\s*await\s+self\.skipWaiting\(\)/.test(swCode));
+  check('SW precaches with cache: no-cache', /cache:\s*'no-cache'/.test(swCode));
+
+  const pwaCode = readRel('src/js/core/pwa.js');
+  check('PWA registers SW with updateViaCache: none & handles controllerchange', /updateViaCache:\s*'none'/.test(pwaCode) && /controllerchange/.test(pwaCode));
+  check('PWA checks updates on visibilitychange & online', /visibilitychange/.test(pwaCode) && /addEventListener\('online'/.test(pwaCode));
+  check('PWA exposes update banner & pull-to-refresh handlers', /btnApplyUpdate/.test(pwaCode) && /btnCheckUpdate/.test(pwaCode) && /pullRefreshPill/.test(pwaCode));
+
+  const examCode = readRel('src/js/exam/exam.js');
+  check('openExam awaits runtime.readyPromise before answering', /if\s*\(\s*runtime\s*&&\s*!runtime\.dbReady\s*&&\s*runtime\.readyPromise\s*\)\s*\{\s*await\s+runtime\.readyPromise/.test(examCode));
+  const appCode = readRel('src/js/app.js');
+  check('App refreshes daily streak on visibilitychange/focus resume', /syncStreakOnResume/.test(appCode) && /visibilitychange/.test(appCode) && /addEventListener\('focus'/.test(appCode));
   note('SW cache version', swCtx.__CACHE);
 });
 
@@ -807,6 +820,67 @@ async function runRuntimeSection() {
     await App.hydrateFromIndexedDB();
     const s = App.state.settings;
     check('Adversarial backup sanitized safely', s.direction === 'mixed' && s.theme === 'auto' && s.voiceAccent === 'auto' && s.voiceURI === 'auto' && App.state.turn === 0 && App.state.words[1].level === 0);
+
+    // 13. Daily Streak (Fake Clock + Midnight Rollover + !dbReady race guard)
+    const RealDate = vmCtx.Date;
+    let fakeNowMs = new RealDate(2026, 11, 20, 10, 0, 0).getTime();
+    function FakeDate(...args) {
+      if (args.length === 0) return new RealDate(fakeNowMs);
+      return new RealDate(...args);
+    }
+    FakeDate.now = () => fakeNowMs;
+    FakeDate.parse = RealDate.parse;
+    FakeDate.UTC = RealDate.UTC;
+    vmCtx.Date = FakeDate;
+    try {
+      const savedReady = App.runtime.dbReady;
+      const savedStreak = { ...App.runtime.dailyStreak };
+
+      // Guard: !dbReady must NOT overwrite daily_streak
+      App.runtime.dbReady = false;
+      App.runtime.dailyStreak = { count: 7, best: 7, lastDate: '2026-12-19' };
+      const blockedWrite = App.recordDailyActivity();
+      check('Streak ignores write when dbReady === false', blockedWrite === false && App.runtime.dailyStreak.count === 7 && App.runtime.dailyStreak.lastDate === '2026-12-19');
+
+      // Day 1 fresh start
+      App.runtime.dbReady = true;
+      App.runtime.dailyStreak = { count: 0, best: 0, lastDate: '' };
+      const d1First = App.recordDailyActivity();
+      const d1Second = App.recordDailyActivity();
+      const d1Eff = App.getEffectiveDailyStreak();
+      check('Streak day 1 increments once & sets doneToday', d1First === true && d1Second === false && d1Eff.count === 1 && d1Eff.best === 1 && d1Eff.doneToday === true);
+
+      // Day 2 rollover (midnight passed, not studied yet -> pending)
+      fakeNowMs = new RealDate(2026, 11, 21, 0, 5, 0).getTime();
+      const d2Before = App.getEffectiveDailyStreak();
+      App.renderHome();
+      check('Streak day 2 rollover switches to is-pending', d2Before.count === 1 && d2Before.doneToday === false && App.el.homeStreakPill.classList.contains('is-pending') && !App.el.homeStreakPill.classList.contains('is-lit'));
+
+      // Day 2 after study -> count 2, lit
+      App.recordDailyActivity();
+      const d2After = App.getEffectiveDailyStreak();
+      App.renderHome();
+      check('Streak day 2 after study increments to 2 & lights flame', d2After.count === 2 && d2After.best === 2 && d2After.doneToday === true && App.el.homeStreakPill.classList.contains('is-lit'));
+
+      // Skip day 3 -> Day 4 resets count to 0 (pending cleared), preserves best=2
+      fakeNowMs = new RealDate(2026, 11, 23, 9, 0, 0).getTime();
+      const d4Before = App.getEffectiveDailyStreak();
+      check('Streak resets to 0 after missing a full day, keeps best', d4Before.count === 0 && d4Before.best === 2 && d4Before.doneToday === false);
+      App.recordDailyActivity();
+      const d4After = App.getEffectiveDailyStreak();
+      check('Streak restarts at 1 after miss, preserves best=2', d4After.count === 1 && d4After.best === 2 && d4After.doneToday === true);
+
+      // Day 4 corrupted best < count gets clamped safely
+      App.runtime.dailyStreak = { count: 6, best: 2, lastDate: '2026-12-23' };
+      const hotEff = App.getEffectiveDailyStreak();
+      App.renderHome();
+      check('Streak >=5 activates is-hot & clamps best >= count', hotEff.best === 6 && App.el.homeStreakPill.classList.contains('is-hot'));
+
+      App.runtime.dbReady = savedReady;
+      App.runtime.dailyStreak = savedStreak;
+    } finally {
+      vmCtx.Date = RealDate;
+    }
 
     note('Lazy boot', `${bootMs} ms`);
     note('loadAll (3000)', `${loadAllMs} ms`);
