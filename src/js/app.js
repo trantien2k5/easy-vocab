@@ -345,6 +345,7 @@
       runtime.recentOutcomes = [];
       runtime.weakestCatKey = null;
       runtime.dailyStreak = { count: 0, best: 0, lastDate: '' };
+      if (typeof App.resetExamState === 'function') App.resetExamState(false);
       runtime.activeWordIds.clear();
       runtime.savedWordsById.clear();
       runtime.sessionWordCounts.clear();

@@ -30,7 +30,48 @@
   let speakSeq = 0;
   let pairTimer = null;
   let speakStartTimer = null;
+  let sharedClip = null;
   let activeClip = null;
+  let clipUnlocked = false;
+
+  function ensureSharedClip() {
+    if (!sharedClip && typeof Audio === 'function') {
+      sharedClip = new Audio();
+      sharedClip.preload = 'auto';
+      sharedClip.preservesPitch = true;
+      sharedClip.mozPreservesPitch = true;
+      sharedClip.webkitPreservesPitch = true;
+    }
+    return sharedClip;
+  }
+
+  function unlockAll() {
+    ensureCtx();
+    // Khởi tạo sẵn 1 HTMLAudioElement dùng lại trọn đời để iOS Safari PWA không chặn autoSpeak
+    const clip = ensureSharedClip();
+    if (clip && !clipUnlocked) {
+      try {
+        clip.muted = true;
+        const p = clip.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            clipUnlocked = true;
+            if (activeClip !== clip) {
+              clip.pause();
+              clip.muted = false;
+            }
+          }).catch(() => {
+            clip.muted = false;
+          });
+        } else {
+          clipUnlocked = true;
+          clip.muted = false;
+        }
+      } catch (_) {
+        clip.muted = false;
+      }
+    }
+  }
 
   function hasNativeClip(phraseId) {
     return Number.isInteger(phraseId) && phraseId >= 1 && phraseId <= NATIVE_AUDIO_MAX_ID;
@@ -223,10 +264,11 @@
   function stopActiveClip() {
     if (activeClip) {
       try {
+        activeClip.onplay = null;
         activeClip.onended = null;
         activeClip.onerror = null;
         activeClip.pause();
-        activeClip.currentTime = 0;
+        if (activeClip.currentTime > 0) activeClip.currentTime = 0;
       } catch (_) {}
       activeClip = null;
     }
@@ -243,18 +285,28 @@
   }
 
   function playNativeClip(phraseId, cleaned, options, seq) {
-    if (typeof Audio !== 'function') return false;
+    const audio = ensureSharedClip();
+    if (!audio) return false;
     try {
-      const audio = new Audio(`./assets/audio/p/${phraseId}.mp3`);
-      audio.preload = 'auto';
+      const targetSrc = `./assets/audio/p/${phraseId}.mp3`;
+      const targetRate = options.slow ? 0.78 : 1.0;
+      audio.muted = false;
       audio.preservesPitch = true;
       audio.mozPreservesPitch = true;
       audio.webkitPreservesPitch = true;
-      audio.playbackRate = options.slow ? 0.78 : 1.0;
+      if (audio.getAttribute('src') !== targetSrc) {
+        audio.setAttribute('src', targetSrc);
+      } else {
+        audio.currentTime = 0;
+      }
+      // HTMLMediaElement resets playbackRate to defaultPlaybackRate when src changes
+      audio.defaultPlaybackRate = targetRate;
+      audio.playbackRate = targetRate;
       activeClip = audio;
 
       audio.onplay = () => {
         if (seq !== speakSeq) return;
+        audio.playbackRate = targetRate;
         setSpeaking(true, options.tag || 'prompt');
       };
       audio.onended = () => {
@@ -483,7 +535,7 @@
   }
 
   window.ToeicAudio = {
-    unlock: ensureCtx,
+    unlock: unlockAll,
     hasNativeClip,
     getVoices,
     refreshVoices,

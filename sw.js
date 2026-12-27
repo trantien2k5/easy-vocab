@@ -6,7 +6,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'toeic1400-cache-v17';
+const CACHE_NAME = 'toeic1400-cache-v23';
 const AUDIO_CACHE_NAME = 'toeic-audio-v1';
 
 const PRECACHE_ASSETS = [
@@ -147,19 +147,50 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Audio Neural MP3: cache-first để nghe 1 lần là dùng offline vĩnh viễn (không ép precache khi cài)
+  // Audio Neural MP3: cache-first + hỗ trợ Range 206 cho iOS Safari PWA offline
   if (url.pathname.includes('/assets/audio/')) {
     event.respondWith((async () => {
       const cache = await caches.open(AUDIO_CACHE_NAME);
-      const cached = await cache.match(req);
-      if (cached) return cached;
-      try {
-        const fresh = await fetch(req);
-        if (fresh && fresh.ok) cache.put(req, fresh.clone());
-        return fresh;
-      } catch (_) {
-        return new Response('', { status: 404 });
+      const cacheKey = new Request(url.href, { method: 'GET' });
+      const rangeHeader = req.headers.get('range');
+      let fullRes = await cache.match(cacheKey);
+      if (!fullRes) {
+        try {
+          const fresh = await fetch(cacheKey);
+          if (fresh && fresh.status === 200) {
+            cache.put(cacheKey, fresh.clone());
+            fullRes = fresh;
+          } else if (fresh) {
+            return fresh;
+          }
+        } catch (_) {
+          return new Response('', { status: 404 });
+        }
       }
+      if (!fullRes) return new Response('', { status: 404 });
+      if (!rangeHeader) return fullRes;
+
+      const match = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
+      if (!match) return fullRes;
+      const buf = await fullRes.arrayBuffer();
+      const total = buf.byteLength;
+      const start = match[1] ? parseInt(match[1], 10) : 0;
+      const end = match[2] ? Math.min(total - 1, parseInt(match[2], 10)) : total - 1;
+      if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= total) {
+        return new Response('', {
+          status: 416,
+          headers: { 'Content-Range': `bytes */${total}` }
+        });
+      }
+      return new Response(buf.slice(start, end + 1), {
+        status: 206,
+        headers: {
+          'Content-Type': fullRes.headers.get('Content-Type') || 'audio/mpeg',
+          'Accept-Ranges': 'bytes',
+          'Content-Range': `bytes ${start}-${end}/${total}`,
+          'Content-Length': String(end - start + 1)
+        }
+      });
     })());
     return;
   }

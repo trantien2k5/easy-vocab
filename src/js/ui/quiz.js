@@ -37,6 +37,7 @@
   } = App;
 
   let quizOpening = false;
+  let promptSpeakTimer = null;
   let feedbackSpeakTimer = null;
   let prefetchTimer = null;
   let prefetchIdleId = null;
@@ -44,6 +45,10 @@
   const sheetCloseTimers = new WeakMap();
 
   function clearQuizTimers() {
+    if (promptSpeakTimer) {
+      clearTimeout(promptSpeakTimer);
+      promptSpeakTimer = null;
+    }
     if (feedbackSpeakTimer) {
       clearTimeout(feedbackSpeakTimer);
       feedbackSpeakTimer = null;
@@ -239,7 +244,8 @@
       .join('');
 
     if (direction === 'en2vi' && App.state.settings.autoSpeak && AudioEngine) {
-      setTimeout(() => {
+      promptSpeakTimer = setTimeout(() => {
+        promptSpeakTimer = null;
         if (runtime.quizOpen && runtime.questionToken === qToken && !runtime.answered) {
           AudioEngine.speak(phrase.phrase, { phraseId: phrase.id, settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'prompt' });
         }
@@ -250,6 +256,7 @@
   function handleOptionSelect(selectedId) {
     if (runtime.answered || !runtime.currentQ) return;
     runtime.answered = true;
+    clearQuizTimers();
 
     const { phrase, direction } = runtime.currentQ;
     const isCorrect = selectedId === phrase.id;
@@ -457,6 +464,7 @@
       const parsed = JSON.parse(text);
       await DB.importBackup(parsed);
       await hydrateFromIndexedDB();
+      if (typeof App.applyTheme === 'function') App.applyTheme();
       refreshAllVisibleViews();
       showToast('Đã khôi phục tiến độ thành công');
     } catch (err) {

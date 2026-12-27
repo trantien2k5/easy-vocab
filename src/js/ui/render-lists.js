@@ -309,7 +309,7 @@
     for (let i = 0; i < PHRASES.length; i++) {
       const p = PHRASES[i];
       const wa = App.state.words[p.id];
-      if (!wa || wa.wrong <= 0) continue;
+      if (!wa || wa.wrong <= 0 || wa.seen <= 0) continue;
       const score = wa.recentErrors * 3 + (wa.wrong / wa.seen) * 4 - wa.level;
       if (weakTop.length === 5 && score <= weakTop[4].score) continue;
       let pos = weakTop.length;

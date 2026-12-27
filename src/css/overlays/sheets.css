@@ -120,7 +120,7 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
-  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: opacity 0.14s ease;
 }
 
 .segmented button.seg-active {

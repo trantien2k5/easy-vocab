@@ -39,6 +39,39 @@
   };
 
   let paddingTimer = null;
+  let examSpeakTimer = null;
+  let examReady = false;
+  let examReadyPromise = null;
+  let examOpening = false;
+
+  function clearExamTimers() {
+    if (paddingTimer) {
+      clearTimeout(paddingTimer);
+      paddingTimer = null;
+    }
+    if (examSpeakTimer) {
+      clearTimeout(examSpeakTimer);
+      examSpeakTimer = null;
+    }
+  }
+
+  function resetExamState(keepBank = false) {
+    clearExamTimers();
+    examState.done = 0;
+    examState.correct = 0;
+    examState.wrong = 0;
+    examState.partFilter = 'all';
+    examState.testFilter = 'all';
+    examState.answeredIds = {};
+    examState.queue = [];
+    examState.cursor = 0;
+    examState.current = null;
+    examState.answered = false;
+    if (!keepBank) {
+      loadDefaultSample();
+    }
+    renderExamHome();
+  }
 
   function normalizeQuestion(raw, fallbackIdx) {
     if (!raw || typeof raw !== 'object') return null;
@@ -130,6 +163,13 @@
       }
       if (examState.testFilter !== 'all' && !testCounts.has(tNum)) {
         examState.testFilter = 'all';
+        scopedTotal = 0;
+        counts.clear();
+        for (let i = 0; i < examState.questions.length; i++) {
+          const pt = examState.questions[i].part;
+          scopedTotal += 1;
+          counts.set(pt, (counts.get(pt) || 0) + 1);
+        }
       }
       if (examState.partFilter !== 'all' && !counts.has(Number(examState.partFilter))) {
         examState.partFilter = 'all';
@@ -189,46 +229,52 @@
     return out;
   }
 
-  function openExam() {
-    const pool = getFilteredQuestions();
-    if (!pool.length) {
-      showToast('Chưa có câu hỏi ở phần này.');
-      return;
-    }
-    // Chọn 1 Test cụ thể -> làm đúng thứ tự đề thi thật (101 -> 200); chọn Tất cả -> ưu tiên câu chưa làm / hay sai
-    if (examState.testFilter !== 'all') {
-      const ordered = pool.slice().sort((a, b) => (a.number || 0) - (b.number || 0));
-      const firstUnseen = ordered.findIndex((q) => examState.answeredIds[q.id] === undefined);
-      examState.queue = ordered;
-      examState.cursor = firstUnseen >= 0 ? firstUnseen : 0;
-    } else {
-      const unseen = [];
-      const wrong = [];
-      const mastered = [];
-      for (let i = 0; i < pool.length; i++) {
-        const q = pool[i];
-        const mark = examState.answeredIds[q.id];
-        if (mark === undefined) unseen.push(q);
-        else if (mark === 0) wrong.push(q);
-        else mastered.push(q);
+  async function openExam() {
+    if (examOpening) return;
+    examOpening = true;
+    try {
+      if (!examReady && examReadyPromise) {
+        await examReadyPromise;
       }
-      examState.queue = [...shuffleCopy(unseen), ...shuffleCopy(wrong), ...shuffleCopy(mastered)];
-      examState.cursor = 0;
+      const pool = getFilteredQuestions();
+      if (!pool.length) {
+        showToast('Chưa có câu hỏi ở phần này.');
+        return;
+      }
+      // Chọn 1 Test cụ thể -> làm đúng thứ tự đề thi thật (101 -> 200); chọn Tất cả -> ưu tiên câu chưa làm / hay sai
+      if (examState.testFilter !== 'all') {
+        const ordered = pool.slice().sort((a, b) => (a.number || 0) - (b.number || 0));
+        const firstUnseen = ordered.findIndex((q) => examState.answeredIds[q.id] === undefined);
+        examState.queue = ordered;
+        examState.cursor = firstUnseen >= 0 ? firstUnseen : 0;
+      } else {
+        const unseen = [];
+        const wrong = [];
+        const mastered = [];
+        for (let i = 0; i < pool.length; i++) {
+          const q = pool[i];
+          const mark = examState.answeredIds[q.id];
+          if (mark === undefined) unseen.push(q);
+          else if (mark === 0) wrong.push(q);
+          else mastered.push(q);
+        }
+        examState.queue = [...shuffleCopy(unseen), ...shuffleCopy(wrong), ...shuffleCopy(mastered)];
+        examState.cursor = 0;
+      }
+      examState.open = true;
+      if (AudioEngine) AudioEngine.unlock();
+      el.examView.classList.add('open');
+      el.examView.setAttribute('aria-hidden', 'false');
+      el.tabBar.classList.add('tab-hidden');
+      loadExamQuestion();
+    } finally {
+      examOpening = false;
     }
-    examState.open = true;
-    if (AudioEngine) AudioEngine.unlock();
-    el.examView.classList.add('open');
-    el.examView.setAttribute('aria-hidden', 'false');
-    el.tabBar.classList.add('tab-hidden');
-    loadExamQuestion();
   }
 
   function closeExam() {
     examState.open = false;
-    if (paddingTimer) {
-      clearTimeout(paddingTimer);
-      paddingTimer = null;
-    }
+    clearExamTimers();
     el.examFeedbackSheet.classList.remove('open', 'is-correct', 'is-wrong');
     el.examView.classList.remove('open');
     el.examView.setAttribute('aria-hidden', 'true');
@@ -242,10 +288,7 @@
     const q = examState.queue[examState.cursor % examState.queue.length];
     examState.current = q;
     examState.answered = false;
-    if (paddingTimer) {
-      clearTimeout(paddingTimer);
-      paddingTimer = null;
-    }
+    clearExamTimers();
     if (AudioEngine) AudioEngine.stop();
 
     el.examFeedbackSheet.classList.remove('open', 'is-correct', 'is-wrong');
@@ -290,7 +333,8 @@
       .join('');
 
     if (hasAudio && App.state.settings.autoSpeak && AudioEngine) {
-      setTimeout(() => {
+      examSpeakTimer = setTimeout(() => {
+        examSpeakTimer = null;
         if (examState.open && !examState.answered && examState.current === q) {
           AudioEngine.speak(q.audioText, { settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'exam' });
         }
@@ -394,8 +438,11 @@
       examState.bankLabel = (parsed && typeof parsed.sourceLabel === 'string' && parsed.sourceLabel.trim())
         ? parsed.sourceLabel.trim()
         : `Bộ đề đã nhập (${cleaned.length} câu)`;
-      if (DB) await DB.setMeta(EXAM_BANK_KEY, { sourceLabel: examState.bankLabel, questions: cleaned });
-      renderExamHome();
+      resetExamState(true);
+      if (DB) {
+        await DB.setMeta(EXAM_BANK_KEY, { sourceLabel: examState.bankLabel, questions: cleaned });
+        persistExamProgress();
+      }
       showToast(`Đã nạp ${cleaned.length} câu luyện thi`);
     } catch (_) {
       showToast('File JSON không hợp lệ');
@@ -405,7 +452,9 @@
   }
 
   async function tryAutoLoadLocalBank() {
-    if (typeof window === 'undefined' || !window.location || window.location.protocol === 'file:') return false;
+    if (typeof window === 'undefined' || !window.location) return false;
+    const host = window.location.hostname;
+    if (host !== 'localhost' && host !== '127.0.0.1') return false;
     if (typeof fetch !== 'function') return false;
     try {
       const res = await fetch(LOCAL_BANK_URL, { cache: 'no-store' });
@@ -424,34 +473,40 @@
     }
   }
 
-  async function hydrateExam() {
-    loadDefaultSample();
-    if (!DB) {
-      await tryAutoLoadLocalBank();
+  function hydrateExam() {
+    if (examReadyPromise) return examReadyPromise;
+    examReadyPromise = (async () => {
+      loadDefaultSample();
+      if (!DB) {
+        await tryAutoLoadLocalBank();
+        examReady = true;
+        renderExamHome();
+        return;
+      }
+      const [savedProgress, savedBank] = await Promise.all([
+        DB.getMeta(EXAM_META_KEY),
+        DB.getMeta(EXAM_BANK_KEY)
+      ]);
+      if (savedBank && Array.isArray(savedBank.questions) && savedBank.questions.length > 0) {
+        examState.questions = savedBank.questions.map(normalizeQuestion).filter(Boolean);
+        examState.bankLabel = savedBank.sourceLabel || `Bộ đề đã lưu (${examState.questions.length} câu)`;
+      } else {
+        await tryAutoLoadLocalBank();
+      }
+      if (savedProgress && typeof savedProgress === 'object') {
+        examState.done = Number.isFinite(savedProgress.done) ? savedProgress.done : 0;
+        examState.correct = Number.isFinite(savedProgress.correct) ? savedProgress.correct : 0;
+        examState.wrong = Number.isFinite(savedProgress.wrong) ? savedProgress.wrong : 0;
+        examState.partFilter = typeof savedProgress.partFilter === 'string' ? savedProgress.partFilter : 'all';
+        examState.testFilter = typeof savedProgress.testFilter === 'string' ? savedProgress.testFilter : 'all';
+        examState.answeredIds = savedProgress.answeredIds && typeof savedProgress.answeredIds === 'object'
+          ? savedProgress.answeredIds
+          : {};
+      }
+      examReady = true;
       renderExamHome();
-      return;
-    }
-    const [savedProgress, savedBank] = await Promise.all([
-      DB.getMeta(EXAM_META_KEY),
-      DB.getMeta(EXAM_BANK_KEY)
-    ]);
-    if (savedBank && Array.isArray(savedBank.questions) && savedBank.questions.length > 0) {
-      examState.questions = savedBank.questions.map(normalizeQuestion).filter(Boolean);
-      examState.bankLabel = savedBank.sourceLabel || `Bộ đề đã lưu (${examState.questions.length} câu)`;
-    } else {
-      await tryAutoLoadLocalBank();
-    }
-    if (savedProgress && typeof savedProgress === 'object') {
-      examState.done = Number.isFinite(savedProgress.done) ? savedProgress.done : 0;
-      examState.correct = Number.isFinite(savedProgress.correct) ? savedProgress.correct : 0;
-      examState.wrong = Number.isFinite(savedProgress.wrong) ? savedProgress.wrong : 0;
-      examState.partFilter = typeof savedProgress.partFilter === 'string' ? savedProgress.partFilter : 'all';
-      examState.testFilter = typeof savedProgress.testFilter === 'string' ? savedProgress.testFilter : 'all';
-      examState.answeredIds = savedProgress.answeredIds && typeof savedProgress.answeredIds === 'object'
-        ? savedProgress.answeredIds
-        : {};
-    }
-    renderExamHome();
+    })();
+    return examReadyPromise;
   }
 
   function bindExamEvents() {
@@ -486,16 +541,33 @@
       handleExamOption(Number(btn.dataset.examOpt));
     });
     el.btnExamNext.addEventListener('click', nextExamQuestion);
-    const speakExam = (slow) => {
+    const speakExam = (slow, tag = 'exam') => {
       if (examState.current && examState.current.audioText && AudioEngine) {
-        AudioEngine.speak(examState.current.audioText, { settings: App.state.settings, slow: !!slow, tag: 'exam' });
+        AudioEngine.speak(examState.current.audioText, { settings: App.state.settings, slow: !!slow, tag });
       }
     };
-    el.btnExamSpeak.addEventListener('click', () => speakExam(!!App.state.settings.slowSpeak));
-    el.btnExamSpeakSlow.addEventListener('click', () => speakExam(true));
-    el.btnExamSpeakTop.addEventListener('click', () => speakExam(!!App.state.settings.slowSpeak));
+    el.btnExamSpeak.addEventListener('click', () => speakExam(!!App.state.settings.slowSpeak, 'exam'));
+    el.btnExamSpeakSlow.addEventListener('click', () => speakExam(true, 'exam-slow'));
+    el.btnExamSpeakTop.addEventListener('click', () => speakExam(!!App.state.settings.slowSpeak, 'exam-top'));
     el.btnImportExamJson.addEventListener('click', () => el.examImportInput.click());
     el.examImportInput.addEventListener('change', (e) => importExamJson(e.target.files[0]));
+
+    // Vuốt phải mép trái để thoát màn Luyện thi (đồng bộ với #view-quiz trên iOS)
+    let examTouchStart = null;
+    el.examView.addEventListener('touchstart', (e) => {
+      const t = e.touches && e.touches[0];
+      if (!t || !examState.open || App.runtime.activeSheet) { examTouchStart = null; return; }
+      examTouchStart = t.clientX < 38 ? { x: t.clientX, y: t.clientY } : null;
+    }, { passive: true });
+    el.examView.addEventListener('touchend', (e) => {
+      if (!examTouchStart) return;
+      const t = e.changedTouches && e.changedTouches[0];
+      const start = examTouchStart;
+      examTouchStart = null;
+      if (t && t.clientX - start.x > 72 && Math.abs(t.clientY - start.y) < 55) {
+        closeExam();
+      }
+    }, { passive: true });
 
     window.addEventListener('keydown', (e) => {
       if (!examState.open || App.runtime.activeSheet) return;
@@ -523,6 +595,7 @@
     renderExamHome,
     openExam,
     closeExam,
+    resetExamState,
     hydrateExam,
     bindExamEvents
   });

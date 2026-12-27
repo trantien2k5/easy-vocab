@@ -206,6 +206,7 @@ window.ToeicLoader = (() => {
       script.onerror = () => {
         settled = true;
         inFlight.delete(key);
+        if (typeof script.remove === 'function') script.remove();
         resolve(false);
       };
       document.head.appendChild(script);

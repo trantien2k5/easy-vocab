@@ -351,7 +351,7 @@
 
     if (picked.length < limit) {
       const soonest = PHRASES
-        .filter((p) => !usedIds.has(p.id))
+        .filter((p) => !usedIds.has(p.id) && App.state.words[p.id])
         .sort((a, b) => App.state.words[a.id].nextDueTurn - App.state.words[b.id].nextDueTurn);
 
       for (const p of soonest) {

@@ -273,6 +273,9 @@
     'feedback-ex': el.btnSpeakFbExample,
     'detail-phrase': el.btnDetailSpeak,
     'detail-ex': el.btnDetailSpeakExample,
+    exam: el.btnExamSpeak,
+    'exam-slow': el.btnExamSpeakSlow,
+    'exam-top': el.btnExamSpeakTop,
     test: el.btnTestVoice
   };
 

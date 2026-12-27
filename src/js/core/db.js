@@ -438,9 +438,12 @@
 
     const db = await open();
     if (!db) {
+      const keepKeys = ['daily_streak', 'exam_bank', 'exam_progress'];
+      const kept = keepKeys.map((k) => [k, memMeta.get(k)]).filter(([, v]) => v !== undefined);
       memMeta.clear();
       memWords.clear();
       memHistory.clear();
+      for (const [k, v] of kept) memMeta.set(k, v);
       if (cleanProgress) memMeta.set('progress', cleanProgress);
       if (cleanSettings) memMeta.set('settings', cleanSettings);
       for (const w of validWords) memWords.set(w.id, w);
@@ -448,7 +451,7 @@
       return true;
     }
 
-    // Ghi NGUYÊN TỬ trong 1 transaction: lỗi thì rollback toàn bộ, không bao giờ mất dữ liệu cũ!
+    // Ghi NGUYÊN TỬ trong 1 transaction: lỗi thì rollback toàn bộ, giữ lại daily_streak & exam_bank/exam_progress!
     return new Promise((resolve, reject) => {
       try {
         const tx = db.transaction(['meta', 'words', 'history'], 'readwrite');
@@ -456,19 +459,23 @@
         const wordStore = tx.objectStore('words');
         const histStore = tx.objectStore('history');
 
-        metaStore.clear();
         wordStore.clear();
         histStore.clear();
 
         if (cleanProgress) metaStore.put({ key: 'progress', value: cleanProgress });
+        else metaStore.delete('progress');
         if (cleanSettings) metaStore.put({ key: 'settings', value: cleanSettings });
+        else metaStore.delete('settings');
         for (const w of validWords) wordStore.put(w);
         for (const h of validHistory) histStore.put(h);
 
         tx.oncomplete = () => {
+          const keepKeys = ['daily_streak', 'exam_bank', 'exam_progress'];
+          const kept = keepKeys.map((k) => [k, memMeta.get(k)]).filter(([, v]) => v !== undefined);
           memMeta.clear();
           memWords.clear();
           memHistory.clear();
+          for (const [k, v] of kept) memMeta.set(k, v);
           if (cleanProgress) memMeta.set('progress', cleanProgress);
           if (cleanSettings) memMeta.set('settings', cleanSettings);
           for (const w of validWords) memWords.set(w.id, w);
