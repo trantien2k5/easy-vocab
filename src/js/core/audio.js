@@ -20,7 +20,9 @@
   const GOOGLE_HQ_RE = /Google\s+(US|UK|AU)\s+English|Google\s+English|en-(?:us|gb)-x-[a-z0-9]+-network/i;
   const TOP_NATIVE_NAMES_RE = /\b(Ava|Andrew|Brian|Emma|Aria|Jenny|Guy|Christopher|Eric|Steffan|Michelle|Roger|Ana|Sonia|Ryan|Libby|Maisie|Thomas|Oliver|Olivia|Freya|Hollie|Mia|Clara|Liam|Connor|Emily|Natasha|William|Samantha|Allison|Zoe|Evan|Nathan|Nicky|Aaron|Serena|Daniel|Arthur|Martha|Matilda|Stephanie|Kate|Moira|Karen|Tessa|Rishi|Fiona)(?:Multilingual|\b)/i;
 
+  const NATIVE_AUDIO_MAX_ID = 300;
   let allEnglishVoices = [];
+  let lastRawVoiceCount = -1;
   let stateCallback = null;
   let audioCtx = null;
   let keepAliveTimer = null;
@@ -28,6 +30,11 @@
   let speakSeq = 0;
   let pairTimer = null;
   let speakStartTimer = null;
+  let activeClip = null;
+
+  function hasNativeClip(phraseId) {
+    return Number.isInteger(phraseId) && phraseId >= 1 && phraseId <= NATIVE_AUDIO_MAX_ID;
+  }
 
   function isOffline() {
     return typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -122,6 +129,7 @@
       return allEnglishVoices;
     }
     const raw = window.speechSynthesis.getVoices() || [];
+    lastRawVoiceCount = raw.length;
     allEnglishVoices = raw
       .filter((v) => /^en([-_]|$)/i.test(v.lang || '') && !NOVELTY_RE.test(v.name || ''))
       .map((v) => ({
@@ -139,7 +147,12 @@
   }
 
   function getVoices() {
-    if (!allEnglishVoices.length) refreshVoices();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const rawLen = (window.speechSynthesis.getVoices() || []).length;
+      if (!allEnglishVoices.length || rawLen !== lastRawVoiceCount) refreshVoices();
+    } else if (!allEnglishVoices.length) {
+      refreshVoices();
+    }
     return allEnglishVoices;
   }
 
@@ -207,13 +220,76 @@
     }
   }
 
+  function stopActiveClip() {
+    if (activeClip) {
+      try {
+        activeClip.onended = null;
+        activeClip.onerror = null;
+        activeClip.pause();
+        activeClip.currentTime = 0;
+      } catch (_) {}
+      activeClip = null;
+    }
+  }
+
   function stop() {
     speakSeq += 1;
     stopKeepAlive();
+    stopActiveClip();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch (_) {}
     }
     setSpeaking(false, null);
+  }
+
+  function playNativeClip(phraseId, cleaned, options, seq) {
+    if (typeof Audio !== 'function') return false;
+    try {
+      const audio = new Audio(`./assets/audio/p/${phraseId}.mp3`);
+      audio.preload = 'auto';
+      audio.preservesPitch = true;
+      audio.mozPreservesPitch = true;
+      audio.webkitPreservesPitch = true;
+      audio.playbackRate = options.slow ? 0.78 : 1.0;
+      activeClip = audio;
+
+      audio.onplay = () => {
+        if (seq !== speakSeq) return;
+        setSpeaking(true, options.tag || 'prompt');
+      };
+      audio.onended = () => {
+        if (seq !== speakSeq) return;
+        activeClip = null;
+        setSpeaking(false, null);
+        if (typeof options.onEnd === 'function') options.onEnd();
+      };
+      audio.onerror = () => {
+        if (seq !== speakSeq) return;
+        activeClip = null;
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          speakInternal(cleaned, options, seq, false);
+        } else {
+          setSpeaking(false, null);
+        }
+      };
+
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          if (seq !== speakSeq) return;
+          activeClip = null;
+          if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+            speakInternal(cleaned, options, seq, false);
+          } else {
+            setSpeaking(false, null);
+          }
+        });
+      }
+      return true;
+    } catch (_) {
+      activeClip = null;
+      return false;
+    }
   }
 
   function speakInternal(cleaned, options, seq, triedLocalFallback) {
@@ -283,25 +359,34 @@
   }
 
   function speak(text, options = {}) {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
     const cleaned = cleanTextForSpeech(text);
     if (!cleaned) return false;
 
     const seq = ++speakSeq;
     stopKeepAlive();
-    try {
-      window.speechSynthesis.cancel();
-      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-    } catch (_) {}
+    stopActiveClip();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      } catch (_) {}
+    }
 
+    // Ưu tiên phát file audio Neural bản xứ (offline 100%, chuẩn trên mọi thiết bị)
+    if (hasNativeClip(options.phraseId) && playNativeClip(options.phraseId, cleaned, options, seq)) {
+      return true;
+    }
+
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
     speakInternal(cleaned, options, seq, false);
     return true;
   }
 
-  function speakPair(phrase, example, settings, tag = 'feedback') {
+  function speakPair(phrase, example, settings, tag = 'feedback', phraseId = null) {
     if (!phrase) return;
     const pairSeq = speakSeq + 1;
     speak(phrase, {
+      phraseId,
       settings,
       slow: !!settings?.slowSpeak,
       tag,
@@ -388,9 +473,10 @@
       if (cb) cb(v);
     };
     load();
-    // Chrome/Safari thường nạp giọng Neural/Google bất đồng bộ sau 150–600ms
+    // Chrome/Safari/PWA thường nạp giọng Neural/Google bất đồng bộ sau 150–1500ms
     setTimeout(load, 180);
     setTimeout(load, 650);
+    setTimeout(load, 1500);
     if (window.speechSynthesis.onvoiceschanged !== undefined) {
       window.speechSynthesis.onvoiceschanged = load;
     }
@@ -398,6 +484,7 @@
 
   window.ToeicAudio = {
     unlock: ensureCtx,
+    hasNativeClip,
     getVoices,
     refreshVoices,
     pickBestVoice,

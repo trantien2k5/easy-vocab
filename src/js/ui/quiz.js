@@ -241,7 +241,7 @@
     if (direction === 'en2vi' && App.state.settings.autoSpeak && AudioEngine) {
       setTimeout(() => {
         if (runtime.quizOpen && runtime.questionToken === qToken && !runtime.answered) {
-          AudioEngine.speak(phrase.phrase, { settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'prompt' });
+          AudioEngine.speak(phrase.phrase, { phraseId: phrase.id, settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'prompt' });
         }
       }, 200);
     }
@@ -290,7 +290,7 @@
           feedbackSpeakTimer = setTimeout(() => {
             feedbackSpeakTimer = null;
             if (runtime.quizOpen && runtime.questionToken === answerToken && runtime.answered) {
-              AudioEngine.speakPair(phrase.phrase, phrase.example, App.state.settings, 'feedback');
+              AudioEngine.speakPair(phrase.phrase, phrase.example, App.state.settings, 'feedback', phrase.id);
             }
           }, 220);
         } else if (App.state.settings.autoSpeakExample) {

@@ -6,7 +6,8 @@
 
 'use strict';
 
-const CACHE_NAME = 'toeic1400-cache-v16';
+const CACHE_NAME = 'toeic1400-cache-v17';
+const AUDIO_CACHE_NAME = 'toeic-audio-v1';
 
 const PRECACHE_ASSETS = [
   './',
@@ -142,6 +143,23 @@ self.addEventListener('fetch', (event) => {
         return cached;
       }
       return (await networkPromise) || new Response('Offline', { status: 503 });
+    })());
+    return;
+  }
+
+  // Audio Neural MP3: cache-first để nghe 1 lần là dùng offline vĩnh viễn (không ép precache khi cài)
+  if (url.pathname.includes('/assets/audio/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(AUDIO_CACHE_NAME);
+      const cached = await cache.match(req);
+      if (cached) return cached;
+      try {
+        const fresh = await fetch(req);
+        if (fresh && fresh.ok) cache.put(req, fresh.clone());
+        return fresh;
+      } catch (_) {
+        return new Response('', { status: 404 });
+      }
     })());
     return;
   }

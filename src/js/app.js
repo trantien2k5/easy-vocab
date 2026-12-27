@@ -183,17 +183,17 @@
     });
     el.btnSpeakPrompt.addEventListener('click', () => {
       if (runtime.currentQ && AudioEngine) {
-        AudioEngine.speak(runtime.currentQ.phrase.phrase, { settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'prompt' });
+        AudioEngine.speak(runtime.currentQ.phrase.phrase, { phraseId: runtime.currentQ.phrase.id, settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'prompt' });
       }
     });
     el.btnSpeakSlow.addEventListener('click', () => {
       if (runtime.currentQ && AudioEngine) {
-        AudioEngine.speak(runtime.currentQ.phrase.phrase, { settings: App.state.settings, slow: true, tag: 'prompt-slow' });
+        AudioEngine.speak(runtime.currentQ.phrase.phrase, { phraseId: runtime.currentQ.phrase.id, settings: App.state.settings, slow: true, tag: 'prompt-slow' });
       }
     });
     el.btnSpeakFeedback.addEventListener('click', () => {
       if (runtime.currentQ && AudioEngine) {
-        AudioEngine.speak(runtime.currentQ.phrase.phrase, { settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'feedback' });
+        AudioEngine.speak(runtime.currentQ.phrase.phrase, { phraseId: runtime.currentQ.phrase.id, settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'feedback' });
       }
     });
     el.btnSpeakFbExample.addEventListener('click', () => {
@@ -277,7 +277,7 @@
     // Detail sheet
     el.btnDetailSpeak.addEventListener('click', () => {
       const p = PHRASE_MAP.get(runtime.detailPhraseId);
-      if (p && AudioEngine) AudioEngine.speak(p.phrase, { settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'detail-phrase' });
+      if (p && AudioEngine) AudioEngine.speak(p.phrase, { phraseId: p.id, settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'detail-phrase' });
     });
     el.btnDetailSpeakExample.addEventListener('click', () => {
       const p = PHRASE_MAP.get(runtime.detailPhraseId);
@@ -384,7 +384,7 @@
         handleNextQuestion();
       } else if (e.key.toLowerCase() === 'r' && runtime.currentQ && AudioEngine) {
         e.preventDefault();
-        AudioEngine.speak(runtime.currentQ.phrase.phrase, { settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'prompt' });
+        AudioEngine.speak(runtime.currentQ.phrase.phrase, { phraseId: runtime.currentQ.phrase.id, settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'prompt' });
       }
     });
   }
