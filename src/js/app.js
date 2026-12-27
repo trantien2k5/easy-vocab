@@ -301,6 +301,15 @@
       App.state.settings.slowSpeak = e.target.checked;
       saveSettings();
     });
+    if (el.chkShowGuides) {
+      el.chkShowGuides.addEventListener('change', (e) => {
+        App.state.settings.showGuides = e.target.checked;
+        saveSettings();
+        showToast(e.target.checked
+          ? 'Đã bật gợi ý & hướng dẫn'
+          : 'Đã tắt gợi ý — chế độ thực tế');
+      });
+    }
 
     // Detail sheet
     el.btnDetailSpeak.addEventListener('click', () => {

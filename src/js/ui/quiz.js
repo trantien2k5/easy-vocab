@@ -228,7 +228,9 @@
       el.btnToggleHint.querySelector('span').textContent = 'Gợi ý';
       el.quizHintText.innerHTML = formatExampleBlank(phrase.example);
     }
-    el.quizHintBox.hidden = true;
+    const autoHint = Boolean(App.state.settings.showGuides);
+    runtime.hintShown = autoHint;
+    el.quizHintBox.hidden = !autoHint;
 
     // Restart CSS enter animation without forced synchronous reflow (void offsetWidth)
     el.promptCard.classList.remove('card-enter');

@@ -33,6 +33,8 @@
     queue: [],
     cursor: 0,
     current: null,
+    currentAnalysis: null,
+    hintOpen: false,
     open: false,
     answered: false
   };
@@ -62,43 +64,207 @@
     return i;
   }
 
-  // Phát hiện nhanh dạng câu dễ ăn điểm dựa trên cấu trúc 4 đáp án
+  // Phân tích chi tiết câu hỏi để vừa chấm điểm ưu tiên, vừa sinh hướng dẫn thực chiến khi người dùng bật Gợi ý
+  function analyzeExamQuestion(q) {
+    const opts = (q.options || []).map((o) => o.toLowerCase().trim());
+    const qText = (q.question || '').toLowerCase();
+    const audioLower = (q.audioText || '').toLowerCase().trim();
+
+    if (q.part === 2) {
+      let label = 'Nghe hỏi–đáp';
+      const tips = [
+        'Nghe thật kỹ 2–3 từ đầu câu để xác định mục đích câu hỏi.',
+        'Cảnh giác bẫy lặp lại từ giống âm trong câu hỏi nhưng sai nghĩa.',
+        'Trong công việc thực tế, đáp án đúng thường trả lời tự nhiên hoặc gián tiếp (ví dụ: hẹn kiểm tra lại).'
+      ];
+      if (/\bor\b/.test(audioLower)) {
+        label = 'Câu lựa chọn';
+        tips[0] = 'Câu hỏi có "or" hiếm khi trả lời Yes/No — chú ý câu chọn 1 phương án hoặc đề xuất phương án thứ 3.';
+      } else if (/^who\b/.test(audioLower)) {
+        label = 'Hỏi người (Who)';
+        tips[0] = 'Nghe tên người, chức danh, phòng ban hoặc "nobody / chưa quyết định".';
+      } else if (/^where\b/.test(audioLower)) {
+        label = 'Hỏi nơi chốn (Where)';
+        tips[0] = 'Bắt giới từ chỉ vị trí (in, on, at, next to) hoặc hướng dẫn đường đi.';
+      } else if (/^when\b/.test(audioLower)) {
+        label = 'Hỏi thời điểm (When)';
+        tips[0] = 'Chú ý mốc thời gian (by Friday, next week, right after...) hoặc tín hiệu "chưa chốt lịch".';
+      } else if (/^why\b/.test(audioLower)) {
+        label = 'Hỏi lý do (Why)';
+        tips[0] = 'Đáp án hay bắt đầu bằng Because / To + V / For + N hoặc giải thích trực tiếp nguyên nhân.';
+      } else if (/^how\b/.test(audioLower)) {
+        label = 'Hỏi cách / mức độ (How)';
+        tips[0] = 'Nghe kèm từ sau "How" (how long, how many, how much, how often) để bắt đúng đơn vị trả lời.';
+      } else if (/(?:isn't|aren't|don't|doesn't|didn't|won't|haven't|hasn't|can't|couldn't)\s+[a-z]+\??$/.test(audioLower)) {
+        label = 'Câu hỏi đuôi';
+        tips[0] = 'Xác nhận ý chính câu đầu trước đuôi hỏi — đừng bị đánh lừa bởi dạng phủ định.';
+      } else if (!audioLower.endsWith('?')) {
+        label = 'Câu trần thuật';
+        tips[0] = 'Câu nhận định/phàn nàn trong văn phòng — đáp án tự nhiên là đồng cảm, đề xuất hỗ trợ hoặc phản hồi liên quan.';
+      }
+      return { bonus: 0, label, title: `Hướng dẫn · ${label}`, tips };
+    }
+
+    if (q.part === 5 || q.part === 6) {
+      // 1. Word Family (từ loại — dạng xuất hiện nhiều nhất & dễ nắm mẹo nhất!)
+      let sharedPairs = 0;
+      for (let i = 0; i < opts.length; i++) {
+        if (opts[i].includes(' ') || opts[i].length < 4) continue;
+        for (let j = i + 1; j < opts.length; j++) {
+          if (opts[j].includes(' ') || opts[j].length < 4) continue;
+          if (commonPrefixLen(opts[i], opts[j]) >= 4) sharedPairs += 1;
+        }
+      }
+      if (sharedPairs >= 3) {
+        return {
+          bonus: 22,
+          label: 'Từ loại',
+          title: 'Hướng dẫn · Từ loại (Word Family)',
+          tips: [
+            'Nhìn sát ngay trước và sau chỗ trống trước khi dịch cả câu để tiết kiệm thời gian.',
+            'Sau a/an/the/tính từ sở hữu/giới từ thường cần Danh từ; sau be/become hoặc trước danh từ cần Tính từ.',
+            'Bổ nghĩa cho động từ, tính từ hoặc cả câu thường dùng Trạng từ (-ly).',
+            'Áp dụng đi làm: soát đúng đuôi từ giúp email, hợp đồng và báo cáo chuẩn xác, chuyên nghiệp hơn.'
+          ]
+        };
+      }
+
+      // 2. Đại từ / sở hữu
+      let pronHits = 0;
+      for (const o of opts) if (PRONOUN_WORDS.has(o)) pronHits += 1;
+      if (pronHits >= 3) {
+        return {
+          bonus: 16,
+          label: 'Đại từ',
+          title: 'Hướng dẫn · Đại từ & sở hữu',
+          tips: [
+            'Xác định vai trò chỗ trống: làm chủ ngữ (I/he/they), tân ngữ (me/him/them), hay đứng trước danh từ (my/his/their).',
+            'Kiểm tra danh từ đứng trước để khớp số ít/số nhiều và người/vật.',
+            'Đại từ phản thân (-self/-selves) dùng khi chủ ngữ và tân ngữ là cùng một đối tượng hoặc để nhấn mạnh "tự mình làm".'
+          ]
+        };
+      }
+
+      // 3. Giới từ & Liên từ
+      let prepHits = 0;
+      for (const o of opts) {
+        const first = o.split(/\s+/)[0];
+        if (PREP_CONJ_WORDS.has(o) || PREP_CONJ_WORDS.has(first)) prepHits += 1;
+      }
+      if (prepHits >= 2) {
+        return {
+          bonus: 15,
+          label: 'Giới/Liên từ',
+          title: 'Hướng dẫn · Giới từ & Liên từ',
+          tips: [
+            'Kiểm tra sau chỗ trống là Cụm danh từ/V-ing (chọn Giới từ: during, despite, because of) hay Mệnh đề S + V (chọn Liên từ: while, although, because).',
+            'Loại nhanh đáp án sai ngữ pháp trước rồi mới so nghĩa (nhượng bộ, nguyên nhân, thời gian, điều kiện).',
+            'Áp dụng đi làm: dùng đúng despite/although và while/during giúp câu giải trình, thương lượng rõ ý hơn hẳn.'
+          ]
+        };
+      }
+
+      // 4. Dạng / thì động từ
+      let verbHits = 0;
+      for (const o of opts) {
+        if (/(?:ing|ed)$/.test(o) || /^(?:to|will|have|has|had|is|are|was|were|be|being|been)\s+/.test(o)) {
+          verbHits += 1;
+        }
+      }
+      if (verbHits >= 2) {
+        return {
+          bonus: 12,
+          label: 'Động từ',
+          title: 'Hướng dẫn · Thì & Dạng động từ',
+          tips: [
+            'Xác định câu đã có động từ chính chia thì chưa; kiểm tra chủ ngữ số ít hay số nhiều.',
+            'Xét chủ động (có tân ngữ đi sau) hay bị động (be + V3/ed, thường không có tân ngữ).',
+            'Quét nhanh dấu hiệu thời gian (by, next, since, yesterday, currently) để chốt thì chính xác.'
+          ]
+        };
+      }
+
+      if (q.part === 6) {
+        return {
+          bonus: 0,
+          label: 'Điền đoạn văn',
+          title: 'Hướng dẫn · Part 6 (Email / Thông báo)',
+          tips: [
+            'Đọc liền câu trước và câu sau chỗ trống để nắm mạch thông tin và đại từ thay thế.',
+            'Chú ý liên từ chuyển ý (however, therefore, in addition) và giọng văn lịch sự công sở.'
+          ]
+        };
+      }
+
+      return {
+        bonus: 0,
+        label: 'Từ vựng ngữ cảnh',
+        title: 'Hướng dẫn · Từ vựng & Collocation',
+        tips: [
+          'Bốn đáp án khác gốc từ — đừng dịch rời từng từ, hãy đọc cụm từ đi liền với chỗ trống (tân ngữ, giới từ phía sau).',
+          'Chú ý ngữ cảnh công việc (họp hành, giao hàng, tài chính, nhân sự) để chọn từ đúng sắc thái trang trọng.'
+        ]
+      };
+    }
+
+    // Part 7: đọc hiểu tài liệu công việc thực tế
+    if (/\bnot\b|\bexcept\b/.test(qText)) {
+      return {
+        bonus: 0,
+        label: 'Loại trừ (NOT)',
+        title: 'Hướng dẫn · Câu hỏi loại trừ (NOT / EXCEPT)',
+        tips: [
+          'Đọc 4 lựa chọn trước, đánh dấu từ khóa từng câu rồi quét đối chiếu trong văn bản.',
+          'Gạch bỏ 3 ý đúng có thật trong bài — ý còn lại không có hoặc mâu thuẫn chính là đáp án.'
+        ]
+      };
+    }
+    if (/\b(?:infer|suggest|imply|indicate|likely|most likely)\b/.test(qText)) {
+      return {
+        bonus: 0,
+        label: 'Suy luận',
+        title: 'Hướng dẫn · Đọc hiểu suy luận',
+        tips: [
+          'Đáp án đúng là cách diễn đạt lại (paraphrase) dữ kiện có thật trong bài, không suy diễn ngoài văn bản.',
+          'Tìm tên riêng, vai trò người gửi/người nhận hoặc câu kết để chốt ngữ cảnh công việc.'
+        ]
+      };
+    }
+    if (/\b(?:purpose|why\s+(?:did|was|is)|main\s+idea|about)\b/.test(qText)) {
+      return {
+        bonus: 0,
+        label: 'Ý chính / Mục đích',
+        title: 'Hướng dẫn · Tìm mục đích văn bản',
+        tips: [
+          'Quét nhanh dòng tiêu đề (Subject), người gửi/nhận và 2 câu đầu tiên — 80% mục đích email nằm ở đây.',
+          'Cẩn thận các lựa chọn quá hẹp chỉ nhắc tới 1 chi tiết phụ ở giữa đoạn.'
+        ]
+      };
+    }
+    if (/\bclosest in meaning\b|\bword\b/.test(qText)) {
+      return {
+        bonus: 0,
+        label: 'Từ đồng nghĩa',
+        title: 'Hướng dẫn · Từ đồng nghĩa theo ngữ cảnh',
+        tips: [
+          'Thay thử từng phương án trực tiếp vào câu gốc và kiểm tra độ tự nhiên về nghĩa lẫn ngữ pháp.',
+          'Đừng chọn nghĩa quen thuộc nhất nếu không khớp ngữ cảnh công sở của đoạn văn.'
+        ]
+      };
+    }
+    return {
+      bonus: 0,
+      label: 'Đọc quét chi tiết',
+      title: 'Hướng dẫn · Đọc hiểu tài liệu thực tế',
+      tips: [
+        'Đọc câu hỏi trước để khoanh vùng từ khóa (ngày tháng, giá tiền, địa điểm, tên người), sau đó mới quét bài.',
+        'Với văn bản kép/ba (email + hóa đơn/lịch trình), chú ý thông tin cập nhật mới nhất nằm ở đoạn sau.'
+      ]
+    };
+  }
+
   function detectEasyHighYieldSkill(q) {
-    const opts = q.options.map((o) => o.toLowerCase().trim());
-    // 1. Word Family (từ loại — dạng xuất hiện nhiều nhất & dễ nắm mẹo nhất!)
-    let sharedPairs = 0;
-    for (let i = 0; i < opts.length; i++) {
-      if (opts[i].includes(' ') || opts[i].length < 4) continue;
-      for (let j = i + 1; j < opts.length; j++) {
-        if (opts[j].includes(' ') || opts[j].length < 4) continue;
-        if (commonPrefixLen(opts[i], opts[j]) >= 4) sharedPairs += 1;
-      }
-    }
-    if (sharedPairs >= 3) return { bonus: 22, label: 'Từ loại' };
-
-    // 2. Đại từ / sở hữu
-    let pronHits = 0;
-    for (const o of opts) if (PRONOUN_WORDS.has(o)) pronHits += 1;
-    if (pronHits >= 3) return { bonus: 16, label: 'Đại từ' };
-
-    // 3. Giới từ & Liên từ
-    let prepHits = 0;
-    for (const o of opts) {
-      const first = o.split(/\s+/)[0];
-      if (PREP_CONJ_WORDS.has(o) || PREP_CONJ_WORDS.has(first)) prepHits += 1;
-    }
-    if (prepHits >= 2) return { bonus: 15, label: 'Giới/Liên từ' };
-
-    // 4. Dạng / thì động từ
-    let verbHits = 0;
-    for (const o of opts) {
-      if (/(?:ing|ed)$/.test(o) || /^(?:to|will|have|has|had|is|are|was|were|be|being|been)\s+/.test(o)) {
-        verbHits += 1;
-      }
-    }
-    if (verbHits >= 2) return { bonus: 12, label: 'Động từ' };
-
-    return { bonus: 0, label: '' };
+    return analyzeExamQuestion(q);
   }
 
   // Điểm tối ưu: vừa dễ học + dễ lấy điểm + xuất hiện nhiều + cá nhân hóa theo kết quả đã làm
@@ -277,10 +443,40 @@
     renderExamHome();
   }
 
+  function syncExamGuideUI() {
+    const q = examState.current;
+    if (!q) return;
+    const partLabel = PART_LABELS[q.part] || `Part ${q.part}`;
+    const info = examState.currentAnalysis || analyzeExamQuestion(q);
+    const show = Boolean(examState.hintOpen);
+
+    // Chế độ thực tế (gợi ý TẮT): chỉ hiện "Part X", không lộ dạng câu hay mẹo làm bài!
+    if (el.examPartPill) {
+      el.examPartPill.textContent = show && info.label ? `${partLabel} · ${info.label}` : partLabel;
+    }
+    if (el.btnExamHint) {
+      el.btnExamHint.classList.toggle('is-active', show);
+      el.btnExamHint.setAttribute('aria-expanded', show ? 'true' : 'false');
+    }
+    if (el.examGuideBox) {
+      el.examGuideBox.hidden = !show;
+      if (show) {
+        if (el.examGuideTitle) el.examGuideTitle.textContent = info.title || 'Hướng dẫn thực chiến';
+        if (el.examGuideList) {
+          el.examGuideList.innerHTML = (info.tips || [])
+            .map((t) => `<li>${escapeHtml(t)}</li>`)
+            .join('');
+        }
+      }
+    }
+  }
+
   function loadExamQuestion() {
     if (!examState.queue.length) return;
     const q = examState.queue[examState.cursor % examState.queue.length];
     examState.current = q;
+    examState.currentAnalysis = analyzeExamQuestion(q);
+    examState.hintOpen = Boolean(App.state.settings.showGuides);
     examState.answered = false;
     clearExamTimers();
     if (AudioEngine) AudioEngine.stop();
@@ -290,12 +486,8 @@
     el.examBody.scrollTop = 0;
 
     const partLabel = PART_LABELS[q.part] || `Part ${q.part}`;
-    const skillTag = (q.part === 5 || q.part === 6) ? detectEasyHighYieldSkill(q).label : '';
-    const chipParts = [partLabel];
-    if (skillTag) chipParts.push(skillTag);
-    else if (q.topic) chipParts.push(q.topic);
-    el.examPartPill.textContent = chipParts.join(' · ');
     el.examCounter.textContent = `${(examState.cursor % examState.queue.length) + 1} / ${examState.queue.length}`;
+    syncExamGuideUI();
 
     if (q.passage) {
       el.examPassageCard.hidden = false;
@@ -383,7 +575,14 @@
 
     const keys = ['A', 'B', 'C', 'D'];
     el.examAnswerLine.textContent = `Đáp án ${keys[q.answer]}: ${q.options[q.answer]}`;
-    el.examExplanation.textContent = q.explanation || 'Theo bảng đáp án chuẩn ETS.';
+    const info = examState.currentAnalysis || analyzeExamQuestion(q);
+    if (q.explanation) {
+      el.examExplanation.textContent = q.explanation;
+    } else if (info && info.tips && info.tips.length) {
+      el.examExplanation.textContent = `${info.label}: ${info.tips[0]}`;
+    } else {
+      el.examExplanation.textContent = 'Theo bảng đáp án chuẩn ETS.';
+    }
 
     requestAnimationFrame(() => el.examFeedbackSheet.classList.add('open'));
     paddingTimer = setTimeout(() => {
@@ -513,6 +712,13 @@
       el.btnExamSettings.addEventListener('click', () => {
         App.syncSettingsUI();
         App.openSheet(el.settingsSheet);
+      });
+    }
+    if (el.btnExamHint) {
+      el.btnExamHint.addEventListener('click', () => {
+        if (!examState.current) return;
+        examState.hintOpen = !examState.hintOpen;
+        syncExamGuideUI();
       });
     }
     el.examOptions.addEventListener('click', (e) => {

@@ -423,6 +423,7 @@
       autoSpeakExample: Boolean(raw.autoSpeakExample),
       showEnglishMeaning: raw.showEnglishMeaning !== false,
       slowSpeak: Boolean(raw.slowSpeak),
+      showGuides: Boolean(raw.showGuides),
       theme
     };
   }

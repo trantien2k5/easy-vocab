@@ -898,6 +898,11 @@ async function runRuntimeSection() {
     App.state.settings.studyScope = 'all';
     App.state.settings.direction = 'mixed';
 
+    // 15. Real-world no-hint default & on-demand guide toggle
+    check('showGuides defaults to false (real-world mode)', App.createDefaultSettings().showGuides === false);
+    const examSrc = readRel('src/js/exam/exam.js');
+    check('Exam guide toggle wired cleanly with analyzeExamQuestion', /analyzeExamQuestion/.test(examSrc) && /btnExamHint/.test(examSrc) && /examGuideBox/.test(examSrc));
+
     note('Lazy boot', `${bootMs} ms`);
     note('loadAll (3000)', `${loadAllMs} ms`);
     note('Render Home+Prog', `${renderMs} ms`);

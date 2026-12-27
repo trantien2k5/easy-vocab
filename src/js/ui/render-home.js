@@ -240,6 +240,7 @@ function syncSettingsUI() {
     el.chkAutoSpeakExample.checked = !!App.state.settings.autoSpeakExample;
     el.chkShowEnMeaning.checked = !!App.state.settings.showEnglishMeaning;
     el.chkSlowSpeak.checked = !!App.state.settings.slowSpeak;
+    if (el.chkShowGuides) el.chkShowGuides.checked = !!App.state.settings.showGuides;
     el.btnQuizAudioToggle.classList.toggle('sound-muted', !App.state.settings.sfx);
     if (el.settingProgressMeta) {
       el.settingProgressMeta.textContent = `Lượt ${App.state.turn}`;

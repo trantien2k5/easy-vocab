@@ -101,6 +101,7 @@
       autoSpeakExample: false,
       showEnglishMeaning: true,
       slowSpeak: false,
+      showGuides: false,       // Mặc định tắt gợi ý để luyện sát công việc/thi thực tế
       theme: 'auto'            // 'auto' | 'light' | 'dark'
     };
   }
@@ -239,6 +240,10 @@
     examPassageTitle: $('examPassageTitle'),
     examPassageText: $('examPassageText'),
     examPartPill: $('examPartPill'),
+    btnExamHint: $('btnExamHint'),
+    examGuideBox: $('examGuideBox'),
+    examGuideTitle: $('examGuideTitle'),
+    examGuideList: $('examGuideList'),
     examQuestionText: $('examQuestionText'),
     examAudioRow: $('examAudioRow'),
     btnExamSpeak: $('btnExamSpeak'),
@@ -368,6 +373,7 @@
     chkAutoSpeakExample: $('chkAutoSpeakExample'),
     chkShowEnMeaning: $('chkShowEnMeaning'),
     chkSlowSpeak: $('chkSlowSpeak'),
+    chkShowGuides: $('chkShowGuides'),
 
     // Detail
     detailSheet: $('detailSheet'),

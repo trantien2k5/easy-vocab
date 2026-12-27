@@ -315,3 +315,63 @@
   font-weight: 700;
   color: var(--blue);
 }
+
+/* ── On-demand Practical Hint / Guide Toggle (OFF by default) ────────────── */
+.exam-prompt-meta {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exam-hint-toggle {
+  height: 28px;
+  padding: 0 11px;
+  font-size: 12px;
+  font-weight: 650;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.exam-hint-toggle svg {
+  width: 13px;
+  height: 13px;
+}
+
+.exam-hint-toggle.is-active {
+  background: var(--blue-soft);
+  color: var(--blue);
+  border-color: rgba(0, 122, 255, 0.28);
+}
+
+.exam-guide-box {
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: var(--bg-app);
+  border: 1px solid var(--sep);
+}
+
+[data-theme="dark"] .exam-guide-box {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.exam-guide-title {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue);
+}
+
+.exam-guide-list {
+  margin: 0;
+  padding-left: 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  line-height: 1.46;
+  color: var(--text-secondary);
+}

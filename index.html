@@ -439,10 +439,18 @@
           </div>
 
           <div class="card prompt-card exam-question-card">
-            <div class="prompt-meta">
+            <div class="prompt-meta exam-prompt-meta">
               <span class="cat-chip" id="examPartPill">Part 5</span>
+              <button type="button" class="pill-btn pill-btn-subtle exam-hint-toggle" id="btnExamHint" aria-expanded="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+                <span>Gợi ý</span>
+              </button>
             </div>
             <h2 class="exam-question-text" id="examQuestionText"></h2>
+            <div class="exam-guide-box" id="examGuideBox" hidden>
+              <div class="exam-guide-title" id="examGuideTitle">Hướng dẫn thực chiến</div>
+              <ul class="exam-guide-list" id="examGuideList"></ul>
+            </div>
             <div class="exam-audio-row" id="examAudioRow" hidden>
               <button class="pill-btn prompt-pill-primary" id="btnExamSpeak" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
@@ -643,6 +651,16 @@
               </div>
               <label class="ios-switch">
                 <input type="checkbox" id="chkSlowSpeak" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-row-title">Gợi ý &amp; hướng dẫn</div>
+                <div class="setting-row-sub">Tắt mặc định để luyện sát thực tế</div>
+              </div>
+              <label class="ios-switch">
+                <input type="checkbox" id="chkShowGuides" />
                 <span class="slider"></span>
               </label>
             </div>
