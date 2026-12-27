@@ -224,6 +224,11 @@ function syncSettingsUI() {
     el.segDirection.querySelectorAll('button').forEach((btn) => {
       btn.classList.toggle('seg-active', btn.dataset.val === App.state.settings.direction);
     });
+    if (el.segScope) {
+      el.segScope.querySelectorAll('button').forEach((btn) => {
+        btn.classList.toggle('seg-active', btn.dataset.val === (App.state.settings.studyScope || 'all'));
+      });
+    }
     el.segAccent.querySelectorAll('button').forEach((btn) => {
       btn.classList.toggle('seg-active', btn.dataset.val === App.state.settings.voiceAccent);
     });

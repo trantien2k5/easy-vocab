@@ -388,10 +388,15 @@
     };
   }
 
+  const ALLOWED_HISTORY_DIRS = new Set(['en2vi', 'vi2en', 'cloze', 'listening']);
+  const ALLOWED_SETTING_DIRS = new Set(['mixed', 'en2vi', 'vi2en', 'cloze', 'listening']);
+  const ALLOWED_ACCENTS = new Set(['auto', 'en-US', 'en-GB']);
+  const ALLOWED_THEMES = new Set(['auto', 'light', 'dark']);
+
   function sanitizeHistoryRecord(h) {
     if (!h || typeof h !== 'object' || !Number.isInteger(h.turn) || h.turn < 1 || h.turn > 10000000) return null;
     if (!Number.isInteger(h.phraseId) || h.phraseId < 1 || h.phraseId > 100000) return null;
-    const dir = h.direction === 'en2vi' || h.direction === 'vi2en' || h.direction === 'cloze' ? h.direction : 'en2vi';
+    const dir = ALLOWED_HISTORY_DIRS.has(h.direction) ? h.direction : 'en2vi';
     return {
       turn: h.turn,
       phraseId: h.phraseId,
@@ -404,11 +409,13 @@
 
   function sanitizeSettings(raw) {
     if (!raw || typeof raw !== 'object') return null;
-    const dir = ['mixed', 'en2vi', 'vi2en', 'cloze'].includes(raw.direction) ? raw.direction : 'mixed';
-    const accent = ['auto', 'en-US', 'en-GB'].includes(raw.voiceAccent) ? raw.voiceAccent : 'auto';
-    const theme = ['auto', 'light', 'dark'].includes(raw.theme) ? raw.theme : 'auto';
+    const dir = ALLOWED_SETTING_DIRS.has(raw.direction) ? raw.direction : 'mixed';
+    const studyScope = raw.studyScope === 'toeic' ? 'toeic' : 'all';
+    const accent = ALLOWED_ACCENTS.has(raw.voiceAccent) ? raw.voiceAccent : 'auto';
+    const theme = ALLOWED_THEMES.has(raw.theme) ? raw.theme : 'auto';
     return {
       direction: dir,
+      studyScope,
       voiceAccent: accent,
       voiceURI: typeof raw.voiceURI === 'string' && raw.voiceURI.length <= 200 ? raw.voiceURI : 'auto',
       sfx: raw.sfx !== false,

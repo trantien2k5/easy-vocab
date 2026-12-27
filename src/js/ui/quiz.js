@@ -174,7 +174,18 @@
       }
     });
 
-    if (direction === 'en2vi') {
+    if (direction === 'listening') {
+      el.quizDirectionLabel.textContent = 'Nghe và chọn nghĩa tiếng Việt';
+      el.quizPromptMain.textContent = 'Nhấn Nghe để phát lại';
+      el.quizPromptMain.classList.remove('is-cloze');
+      el.quizPromptMain.classList.add('is-vi');
+      el.quizPromptIpa.textContent = 'Luyện nghe thực chiến';
+      el.quizPromptEnDef.hidden = true;
+      el.btnSpeakPrompt.hidden = false;
+      el.btnSpeakSlow.hidden = false;
+      el.btnToggleHint.querySelector('span').textContent = 'Gợi ý';
+      el.quizHintText.innerHTML = formatExampleBlank(phrase.example);
+    } else if (direction === 'en2vi') {
       el.quizDirectionLabel.textContent = 'Chọn nghĩa tiếng Việt';
       el.quizPromptMain.textContent = phrase.phrase;
       el.quizPromptMain.classList.remove('is-vi', 'is-cloze');
@@ -232,7 +243,7 @@
     const keys = ['A', 'B', 'C', 'D'];
     el.quizOptions.innerHTML = options
       .map((opt, idx) => {
-        const text = direction === 'en2vi' ? opt.meaning : opt.phrase;
+        const text = (direction === 'en2vi' || direction === 'listening') ? opt.meaning : opt.phrase;
         return `
           <button class="option-btn" type="button" data-opt-id="${opt.id}">
             <span class="opt-key">${keys[idx]}</span>
@@ -243,13 +254,13 @@
       })
       .join('');
 
-    if (direction === 'en2vi' && App.state.settings.autoSpeak && AudioEngine) {
+    if ((direction === 'listening' || (direction === 'en2vi' && App.state.settings.autoSpeak)) && AudioEngine) {
       promptSpeakTimer = setTimeout(() => {
         promptSpeakTimer = null;
         if (runtime.quizOpen && runtime.questionToken === qToken && !runtime.answered) {
           AudioEngine.speak(phrase.phrase, { phraseId: phrase.id, settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'prompt' });
         }
-      }, 200);
+      }, 180);
     }
   }
 

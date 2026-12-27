@@ -264,7 +264,7 @@ function applyTurnAnswer(phraseId, isCorrect, direction) {
 
   function resolveDirection(wordState) {
     const pref = App.state.settings.direction;
-    if (pref === 'en2vi' || pref === 'vi2en' || pref === 'cloze') return pref;
+    if (pref === 'en2vi' || pref === 'vi2en' || pref === 'cloze' || pref === 'listening') return pref;
 
     // Chế độ Mặc định: tự chọn chiều hỏi theo cấp độ & kỹ năng yếu hơn (#8 vs #9)
     if (wordState.level === 0) return 'en2vi';

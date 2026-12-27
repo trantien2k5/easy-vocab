@@ -227,10 +227,24 @@
     el.btnNextQuestion.addEventListener('click', handleNextQuestion);
 
     // Settings
+    if (el.segScope) {
+      el.segScope.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        App.state.settings.studyScope = btn.dataset.val === 'toeic' ? 'toeic' : 'all';
+        runtime.prefetchedQ = null;
+        saveSettings();
+        syncSettingsUI();
+        showToast(App.state.settings.studyScope === 'toeic'
+          ? 'Ưu tiên cụm TOEIC cốt lõi & 750+'
+          : 'Học đầy đủ 3.000 cụm từ');
+      });
+    }
     el.segDirection.addEventListener('click', (e) => {
       const btn = e.target.closest('button');
       if (!btn) return;
       App.state.settings.direction = btn.dataset.val;
+      runtime.prefetchedQ = null;
       saveSettings();
       syncSettingsUI();
       renderHome();

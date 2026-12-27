@@ -92,7 +92,8 @@
 
   function createDefaultSettings() {
     return {
-      direction: 'mixed',      // 'mixed' | 'en2vi' | 'vi2en' | 'cloze'
+      direction: 'mixed',      // 'mixed' | 'en2vi' | 'vi2en' | 'cloze' | 'listening'
+      studyScope: 'all',       // 'all' | 'toeic' (cốt lõi & 750+)
       voiceAccent: 'auto',     // 'auto' | 'en-US' | 'en-GB'
       voiceURI: 'auto',        // 'auto' | specific voice URI
       sfx: true,
@@ -356,6 +357,7 @@
     sheetBackdrop: $('sheetBackdrop'),
     settingsSheet: $('settingsSheet'),
     segDirection: $('segDirection'),
+    segScope: $('segScope'),
     segAccent: $('segAccent'),
     voiceSelect: $('voiceSelect'),
     btnTestVoice: $('btnTestVoice'),

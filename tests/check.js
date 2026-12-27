@@ -882,6 +882,22 @@ async function runRuntimeSection() {
       vmCtx.Date = RealDate;
     }
 
+    // 14. TOEIC 1400 focus scope & Listening quiz mode
+    resetState();
+    App.state.settings.studyScope = 'toeic';
+    let toeicScopeViol = 0;
+    for (let i = 0; i < 40; i++) {
+      const p = App.pickNextPhrase();
+      if (!p || p.id > 1400) toeicScopeViol++;
+      App.applyTurnAnswer(p.id, true, 'en2vi');
+    }
+    check('TOEIC 1400 studyScope strictly stays within ID 1..1400', toeicScopeViol === 0, `violations=${toeicScopeViol}`);
+
+    App.state.settings.direction = 'listening';
+    check('resolveDirection returns listening when selected', App.resolveDirection(App.state.words[1]) === 'listening');
+    App.state.settings.studyScope = 'all';
+    App.state.settings.direction = 'mixed';
+
     note('Lazy boot', `${bootMs} ms`);
     note('loadAll (3000)', `${loadAllMs} ms`);
     note('Render Home+Prog', `${renderMs} ms`);

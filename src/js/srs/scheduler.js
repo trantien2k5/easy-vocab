@@ -136,8 +136,43 @@
     return weightedRandomPick(scored, 8, 2.2);
   }
 
+  const TOEIC_TIERS_FOCUS = new Set(['core', 'high']);
+
+  function isPhraseInScope(p, toeicOnly) {
+    if (!toeicOnly) return true;
+    const cat = p && App.CATEGORIES && App.CATEGORIES[p.category];
+    return Boolean(cat && TOEIC_TIERS_FOCUS.has(cat.tier));
+  }
+
+  function hasUnloadedScopedCategory() {
+    const loader = window.ToeicLoader;
+    if (!loader || loader.isAllLoaded()) return false;
+    if (App.state.settings.studyScope !== 'toeic') return true;
+    const cats = window.TOEIC_CATEGORIES || {};
+    return loader.manifest.some((m) => {
+      const meta = cats[m.key];
+      return meta && TOEIC_TIERS_FOCUS.has(meta.tier) && !loader.loadedKeys.has(m.key);
+    });
+  }
+
+  function loadNextScopedCategory() {
+    const loader = window.ToeicLoader;
+    if (!loader || loader.isAllLoaded()) return;
+    if (App.state.settings.studyScope === 'toeic') {
+      const cats = window.TOEIC_CATEGORIES || {};
+      const next = loader.manifest.find((m) => {
+        const meta = cats[m.key];
+        return meta && TOEIC_TIERS_FOCUS.has(meta.tier) && !loader.loadedKeys.has(m.key);
+      });
+      if (next) loader.loadCategory(next.key);
+      return;
+    }
+    loader.loadNextCategory();
+  }
+
   function pickNextPhrase() {
     const nextTurn = App.state.turn + 1;
+    const toeicOnly = App.state.settings.studyScope === 'toeic';
 
     // Chế độ luyện tập trung (ví dụ: Hay sai / Chủ đề cụ thể)
     if (runtime.practicePoolIds && runtime.practicePoolIds.size > 0) {
@@ -164,8 +199,9 @@
 
     // 1. Quét nhanh O(active) chỉ các từ đã học để phân loại cần ôn
     for (const id of runtime.activeWordIds) {
+      if (id === App.state.lastPhraseId) continue;
       const p = PHRASE_MAP.get(id);
-      if (!p || id === App.state.lastPhraseId) continue;
+      if (!p || !isPhraseInScope(p, toeicOnly)) continue;
       const w = App.state.words[id];
       if (!w || w.seen === 0) continue;
       if (w.level <= 3) activeLearningCount += 1;
@@ -176,7 +212,9 @@
     }
 
     // 2. Gom cuốn chiếu đa dạng tối đa 24 từ mới chưa học trải đều các chủ đề đã tải
-    const catEntries = App.CATEGORY_GROUPS ? Array.from(App.CATEGORY_GROUPS.entries()) : [];
+    const catEntries = App.CATEGORY_GROUPS
+      ? Array.from(App.CATEGORY_GROUPS.entries()).filter(([, group]) => !toeicOnly || (group[0] && isPhraseInScope(group[0], toeicOnly)))
+      : [];
     const catSeenCounts = catEntries.length > 1 ? getCategorySeenCounts() : null;
     if (catEntries.length > 1 && catSeenCounts) {
       catEntries.sort((a, b) => (catSeenCounts[a[0]] || 0) - (catSeenCounts[b[0]] || 0));
@@ -188,7 +226,7 @@
           const group = catEntries[ci][1];
           while (perCatCursors[ci] < group.length) {
             const p = group[perCatCursors[ci]++];
-            if (p.id === App.state.lastPhraseId) continue;
+            if (p.id === App.state.lastPhraseId || !isPhraseInScope(p, toeicOnly)) continue;
             const w = App.state.words[p.id];
             if (w && w.seen === 0) {
               unseen.push(p);
@@ -202,7 +240,7 @@
       }
     } else {
       for (const p of PHRASES) {
-        if (p.id === App.state.lastPhraseId) continue;
+        if (p.id === App.state.lastPhraseId || !isPhraseInScope(p, toeicOnly)) continue;
         const w = App.state.words[p.id];
         if (w && w.seen === 0) {
           unseen.push(p);
@@ -212,8 +250,8 @@
     }
 
     // Tự động tải trước chủ đề kế tiếp khi kho từ mới đang nạp sắp cạn
-    if (unseen.length <= 8 && window.ToeicLoader && !window.ToeicLoader.isAllLoaded()) {
-      window.ToeicLoader.loadNextCategory();
+    if (unseen.length <= 8) {
+      loadNextScopedCategory();
     }
 
     const topKByPriority = (arr, k) => {
@@ -278,23 +316,32 @@
     }
 
     // 4. Fallback: đã học hết từ đã tải -> bốc có trọng số từ nhóm gần đến hạn / điểm cao nhất
-    const eligible = PHRASES.filter((p) => p.id !== App.state.lastPhraseId);
-    const fallbackPool = eligible.length ? eligible : PHRASES;
+    const scopedAll = [];
+    const eligible = [];
+    for (let i = 0; i < PHRASES.length; i++) {
+      const p = PHRASES[i];
+      if (!isPhraseInScope(p, toeicOnly)) continue;
+      scopedAll.push(p);
+      if (p.id !== App.state.lastPhraseId) eligible.push(p);
+    }
+    const fallbackPool = eligible.length ? eligible : (scopedAll.length ? scopedAll : PHRASES);
     const scoredAll = topKByPriority(fallbackPool, 8);
     return weightedRandomPick(scoredAll, 8, 6.0) || PHRASES[0];
   }
 
   function maybePrefetchNextCategory() {
-    if (!window.ToeicLoader || window.ToeicLoader.isAllLoaded()) return;
+    if (!hasUnloadedScopedCategory()) return;
+    const toeicOnly = App.state.settings.studyScope === 'toeic';
     let unseenCount = 0;
     for (const p of PHRASES) {
+      if (!isPhraseInScope(p, toeicOnly)) continue;
       const w = App.state.words[p.id];
       if (w && w.seen === 0) {
         unseenCount += 1;
         if (unseenCount > 8) return;
       }
     }
-    window.ToeicLoader.loadNextCategory();
+    loadNextScopedCategory();
   }
 
   function prefetchNextQuestion() {
@@ -317,12 +364,14 @@
     const usedIds = new Set();
     if (App.state.lastPhraseId !== null) usedIds.add(App.state.lastPhraseId);
 
+    const toeicOnly = App.state.settings.studyScope === 'toeic';
     const dueList = [];
     for (const id of runtime.activeWordIds) {
       if (usedIds.has(id)) continue;
       const p = PHRASE_MAP.get(id);
+      if (!p || !isPhraseInScope(p, toeicOnly)) continue;
       const w = App.state.words[id];
-      if (p && w && w.seen > 0 && w.nextDueTurn <= nextTurn) {
+      if (w && w.seen > 0 && w.nextDueTurn <= nextTurn) {
         dueList.push({ p, score: computeReviewPriority(p, w, nextTurn), kind: 'due' });
       }
     }
@@ -336,7 +385,7 @@
     if (picked.length < limit) {
       const unseenRaw = [];
       for (const p of PHRASES) {
-        if (!usedIds.has(p.id) && App.state.words[p.id].seen === 0) {
+        if (!usedIds.has(p.id) && isPhraseInScope(p, toeicOnly) && App.state.words[p.id].seen === 0) {
           unseenRaw.push(p);
           if (unseenRaw.length >= 24) break;
         }
