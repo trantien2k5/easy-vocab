@@ -304,7 +304,7 @@
           feedbackSpeakTimer = setTimeout(() => {
             feedbackSpeakTimer = null;
             if (runtime.quizOpen && runtime.questionToken === answerToken && runtime.answered) {
-              AudioEngine.speak(stripMarkers(phrase.example), { settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'feedback-ex' });
+              AudioEngine.speak(stripMarkers(phrase.example), { phraseId: phrase.id, kind: 'example', settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'feedback-ex' });
             }
           }, 260);
         }

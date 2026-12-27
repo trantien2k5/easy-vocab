@@ -336,7 +336,7 @@
       examSpeakTimer = setTimeout(() => {
         examSpeakTimer = null;
         if (examState.open && !examState.answered && examState.current === q) {
-          AudioEngine.speak(q.audioText, { settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'exam' });
+          AudioEngine.speak(q.audioText, { phraseId: q.id, kind: 'exam', settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'exam' });
         }
       }, 220);
     }
@@ -543,7 +543,7 @@
     el.btnExamNext.addEventListener('click', nextExamQuestion);
     const speakExam = (slow, tag = 'exam') => {
       if (examState.current && examState.current.audioText && AudioEngine) {
-        AudioEngine.speak(examState.current.audioText, { settings: App.state.settings, slow: !!slow, tag });
+        AudioEngine.speak(examState.current.audioText, { phraseId: examState.current.id, kind: 'exam', settings: App.state.settings, slow: !!slow, tag });
       }
     };
     el.btnExamSpeak.addEventListener('click', () => speakExam(!!App.state.settings.slowSpeak, 'exam'));

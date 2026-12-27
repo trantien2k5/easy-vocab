@@ -20,7 +20,9 @@
   const GOOGLE_HQ_RE = /Google\s+(US|UK|AU)\s+English|Google\s+English|en-(?:us|gb)-x-[a-z0-9]+-network/i;
   const TOP_NATIVE_NAMES_RE = /\b(Ava|Andrew|Brian|Emma|Aria|Jenny|Guy|Christopher|Eric|Steffan|Michelle|Roger|Ana|Sonia|Ryan|Libby|Maisie|Thomas|Oliver|Olivia|Freya|Hollie|Mia|Clara|Liam|Connor|Emily|Natasha|William|Samantha|Allison|Zoe|Evan|Nathan|Nicky|Aaron|Serena|Daniel|Arthur|Martha|Matilda|Stephanie|Kate|Moira|Karen|Tessa|Rishi|Fiona)(?:Multilingual|\b)/i;
 
-  const NATIVE_AUDIO_MAX_ID = 300;
+  const NATIVE_AUDIO_MAX_ID = 3000;
+  const NATIVE_EXAMPLE_MAX_ID = 3000;
+  const NATIVE_EXAM_CLIPS = new Set(['p2-1', 'p2-2', 'p2-3']);
   let allEnglishVoices = [];
   let lastRawVoiceCount = -1;
   let stateCallback = null;
@@ -73,8 +75,10 @@
     }
   }
 
-  function hasNativeClip(phraseId) {
-    return Number.isInteger(phraseId) && phraseId >= 1 && phraseId <= NATIVE_AUDIO_MAX_ID;
+  function hasNativeClip(phraseId, kind = 'phrase') {
+    if (kind === 'exam') return typeof phraseId === 'string' && NATIVE_EXAM_CLIPS.has(phraseId);
+    const maxId = kind === 'example' ? NATIVE_EXAMPLE_MAX_ID : NATIVE_AUDIO_MAX_ID;
+    return Number.isInteger(phraseId) && phraseId >= 1 && phraseId <= maxId;
   }
 
   function isOffline() {
@@ -288,7 +292,8 @@
     const audio = ensureSharedClip();
     if (!audio) return false;
     try {
-      const targetSrc = `./assets/audio/p/${phraseId}.mp3`;
+      const folder = options.kind === 'example' ? 'e' : (options.kind === 'exam' ? 'exam' : 'p');
+      const targetSrc = `./assets/audio/${folder}/${phraseId}.mp3`;
       const targetRate = options.slow ? 0.78 : 1.0;
       audio.muted = false;
       audio.preservesPitch = true;
@@ -425,7 +430,8 @@
     }
 
     // Ưu tiên phát file audio Neural bản xứ (offline 100%, chuẩn trên mọi thiết bị)
-    if (hasNativeClip(options.phraseId) && playNativeClip(options.phraseId, cleaned, options, seq)) {
+    const clipKind = options.kind === 'example' ? 'example' : (options.kind === 'exam' ? 'exam' : 'phrase');
+    if (hasNativeClip(options.phraseId, clipKind) && playNativeClip(options.phraseId, cleaned, options, seq)) {
       return true;
     }
 
@@ -439,6 +445,7 @@
     const pairSeq = speakSeq + 1;
     speak(phrase, {
       phraseId,
+      kind: 'phrase',
       settings,
       slow: !!settings?.slowSpeak,
       tag,
@@ -448,7 +455,7 @@
           pairTimer = setTimeout(() => {
             pairTimer = null;
             if (pairSeq !== speakSeq) return;
-            speak(example, { settings, slow: !!settings?.slowSpeak, tag: `${tag}-ex` });
+            speak(example, { phraseId, kind: 'example', settings, slow: !!settings?.slowSpeak, tag: `${tag}-ex` });
           }, 260);
         }
       }

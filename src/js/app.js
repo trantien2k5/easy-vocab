@@ -198,7 +198,7 @@
     });
     el.btnSpeakFbExample.addEventListener('click', () => {
       if (runtime.currentQ && AudioEngine) {
-        AudioEngine.speak(stripMarkers(runtime.currentQ.phrase.example), { settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'feedback-ex' });
+        AudioEngine.speak(stripMarkers(runtime.currentQ.phrase.example), { phraseId: runtime.currentQ.phrase.id, kind: 'example', settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'feedback-ex' });
       }
     });
     el.btnToggleHint.addEventListener('click', () => {
@@ -281,7 +281,7 @@
     });
     el.btnDetailSpeakExample.addEventListener('click', () => {
       const p = PHRASE_MAP.get(runtime.detailPhraseId);
-      if (p && AudioEngine) AudioEngine.speak(stripMarkers(p.example), { settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'detail-ex' });
+      if (p && AudioEngine) AudioEngine.speak(stripMarkers(p.example), { phraseId: p.id, kind: 'example', settings: App.state.settings, slow: !!App.state.settings.slowSpeak, tag: 'detail-ex' });
     });
     el.btnPracticeThisWord.addEventListener('click', () => {
       const id = runtime.detailPhraseId;
