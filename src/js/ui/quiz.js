@@ -109,6 +109,32 @@
     }
   }
 
+  function setFeedbackCollapsed(collapsed) {
+    const isCollapsed = Boolean(collapsed);
+    el.feedbackSheet.classList.toggle('is-collapsed', isCollapsed);
+    if (el.btnToggleFeedbackPeek) {
+      el.btnToggleFeedbackPeek.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+    }
+  }
+
+  function syncQuizFeedbackPadding(selectedBtn = null) {
+    if (!runtime.quizOpen || !runtime.answered) return;
+    const sheetH = el.feedbackSheet.offsetHeight;
+    if (sheetH > 0) {
+      el.quizBody.style.paddingBottom = `${Math.max(120, sheetH + 20)}px`;
+    }
+    if (selectedBtn && !el.feedbackSheet.classList.contains('is-collapsed')) {
+      const sheetTop = el.feedbackSheet.getBoundingClientRect().top;
+      const btnRect = selectedBtn.getBoundingClientRect();
+      if (btnRect.bottom > sheetTop - 8) {
+        const reduceMotion = typeof window.matchMedia === 'function'
+          && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const delta = btnRect.bottom - sheetTop + 14;
+        el.quizBody.scrollBy({ top: delta, behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
+    }
+  }
+
   function closeQuiz() {
     runtime.quizOpen = false;
     runtime.questionToken += 1;
@@ -117,8 +143,9 @@
     runtime.practiceLabel = '';
     runtime.prefetchedQ = null;
     el.quizFocusPill.hidden = true;
-    el.feedbackSheet.classList.remove('open', 'is-correct', 'is-wrong');
-    el.quizView.classList.remove('open');
+    el.feedbackSheet.classList.remove('open', 'is-correct', 'is-wrong', 'is-compact-detail', 'is-collapsed');
+    if (el.btnToggleFeedbackPeek) el.btnToggleFeedbackPeek.setAttribute('aria-expanded', 'true');
+    el.quizView.classList.remove('open', 'is-answered');
     el.quizView.setAttribute('aria-hidden', 'true');
     const isSubView = runtime.activeTab === 'list' || runtime.activeTab === 'progress';
     el.tabBar.classList.toggle('tab-hidden', isSubView);
@@ -152,8 +179,11 @@
 
     if (AudioEngine) AudioEngine.stop();
 
-    el.feedbackSheet.classList.remove('open', 'is-correct', 'is-wrong');
-    el.quizBody.style.paddingBottom = '20px';
+    el.quizView.classList.remove('is-answered');
+    el.feedbackSheet.classList.remove('open', 'is-correct', 'is-wrong', 'is-compact-detail', 'is-collapsed');
+    if (el.btnToggleFeedbackPeek) el.btnToggleFeedbackPeek.setAttribute('aria-expanded', 'true');
+    if (el.fbUserChoice) el.fbUserChoice.hidden = true;
+    el.quizBody.style.paddingBottom = '';
     el.quizBody.scrollTop = 0;
 
     maybePrefetchNextCategory();
@@ -163,6 +193,7 @@
     el.quizWordStatus.className = `word-status-chip ${badge.statusCls}`;
     el.quizCategory.textContent = getWordCategory(phrase).short;
 
+    el.quizMasteryDots.setAttribute('aria-label', `Số lần đúng liên tiếp: ${w.level} trên 5`);
     el.quizMasteryDots.querySelectorAll('span').forEach((dot, i) => {
       dot.className = '';
       if (i < w.level) {
@@ -276,6 +307,7 @@
     const result = applyTurnAnswer(phrase.id, isCorrect, direction);
     if (typeof App.recordDailyActivity === 'function') App.recordDailyActivity();
 
+    let selectedBtn = null;
     el.quizOptions.querySelectorAll('.option-btn').forEach((btn) => {
       const id = Number(btn.dataset.optId);
       const mark = btn.querySelector('.opt-mark');
@@ -284,13 +316,17 @@
       if (id === phrase.id) {
         btn.classList.add('opt-correct');
         mark.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+        if (isCorrect) selectedBtn = btn;
       } else if (id === selectedId && !isCorrect) {
         btn.classList.add('opt-wrong');
         mark.innerHTML = '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>';
+        selectedBtn = btn;
       } else {
         btn.classList.add('opt-dimmed');
       }
     });
+
+    el.quizView.classList.add('is-answered');
 
     if (AudioEngine) {
       if (isCorrect) {
@@ -324,8 +360,12 @@
       }
     }
 
-    el.feedbackSheet.classList.remove('is-correct', 'is-wrong');
+    el.feedbackSheet.classList.remove('is-correct', 'is-wrong', 'is-compact-detail', 'is-collapsed');
     el.feedbackSheet.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
+    if (direction === 'en2vi') {
+      el.feedbackSheet.classList.add('is-compact-detail');
+    }
+    if (el.btnToggleFeedbackPeek) el.btnToggleFeedbackPeek.setAttribute('aria-expanded', 'true');
     el.feedbackIcon.innerHTML = isCorrect
       ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
@@ -341,21 +381,38 @@
       el.feedbackStreakPill.hidden = true;
     }
 
+    if (el.fbUserChoice) {
+      if (!isCorrect && runtime.currentQ.options) {
+        const wrongOpt = runtime.currentQ.options.find((o) => o.id === selectedId);
+        const wrongText = wrongOpt
+          ? ((direction === 'en2vi' || direction === 'listening') ? wrongOpt.meaning : wrongOpt.phrase)
+          : '';
+        if (wrongText) {
+          el.fbUserChoice.innerHTML = `Bạn chọn: <span class="fb-user-choice-val">${escapeHtml(wrongText)}</span>`;
+          el.fbUserChoice.hidden = false;
+        } else {
+          el.fbUserChoice.hidden = true;
+        }
+      } else {
+        el.fbUserChoice.hidden = true;
+      }
+    }
+
     el.fbPhrase.textContent = phrase.phrase;
     el.fbIpa.textContent = phrase.ipa;
     el.fbMeaning.textContent = phrase.meaning;
-    el.fbMeaningEn.textContent = `EN: ${phrase.meaningEn}`;
-    el.fbMeaningEn.hidden = !App.state.settings.showEnglishMeaning;
+    el.fbMeaningEn.textContent = phrase.meaningEn || '';
+    el.fbMeaningEn.hidden = !App.state.settings.showEnglishMeaning || !phrase.meaningEn;
     el.fbExampleEn.innerHTML = formatExampleHighlighted(phrase.example);
     el.fbExampleVi.textContent = phrase.exampleVi;
 
     requestAnimationFrame(() => el.feedbackSheet.classList.add('open'));
-    // Trì hoãn cập nhật paddingBottom & prefetch tới sau khi feedback sheet trượt lên xong (0ms reflow trong animation 120Hz)
+    // Trì hoãn đo chiều cao sheet, cập nhật paddingBottom & prefetch tới sau khi sheet trượt lên xong (0ms reflow trong animation 120Hz)
     const pfToken = runtime.questionToken;
     paddingTimer = setTimeout(() => {
       paddingTimer = null;
       if (runtime.quizOpen && runtime.questionToken === pfToken && runtime.answered) {
-        el.quizBody.style.paddingBottom = '330px';
+        syncQuizFeedbackPadding(selectedBtn);
       }
     }, 300);
     prefetchTimer = setTimeout(() => {
@@ -572,6 +629,8 @@
     loadQuestion,
     handleOptionSelect,
     handleNextQuestion,
+    setFeedbackCollapsed,
+    syncQuizFeedbackPadding,
     openSheet,
     closeAllSheets,
     openPhraseDetail,

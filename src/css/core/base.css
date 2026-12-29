@@ -160,8 +160,8 @@ button {
   flex-direction: column;
 }
 
-/* Desktop iOS Showcase Frame */
-@media (min-width: 520px) {
+/* Desktop iOS Showcase Frame (tự bung full màn hình khi chiều cao thấp / xoay ngang điện thoại) */
+@media (min-width: 520px) and (min-height: 541px) {
   .stage {
     background: var(--bg-stage-grad);
     padding: 20px;

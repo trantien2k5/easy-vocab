@@ -191,10 +191,51 @@
     el.upcomingQueueList.addEventListener('click', onPhraseClick);
     el.weakWordsList.addEventListener('click', onPhraseClick);
     el.catProgressList.addEventListener('click', (e) => {
+      const toggleBtn = e.target.closest('[data-toggle-tier]');
+      if (toggleBtn) {
+        const tierKey = toggleBtn.dataset.toggleTier;
+        const card = toggleBtn.closest('.cat-tier-card');
+        const body = card && card.querySelector('.cat-tier-body');
+        const willExpand = !runtime.expandedTiers.has(tierKey);
+        if (willExpand) runtime.expandedTiers.add(tierKey);
+        else runtime.expandedTiers.delete(tierKey);
+        if (card) card.classList.toggle('is-expanded', willExpand);
+        if (body) body.hidden = !willExpand;
+        toggleBtn.setAttribute('aria-expanded', willExpand ? 'true' : 'false');
+        return;
+      }
       const row = e.target.closest('[data-open-cat]');
       if (!row) return;
       openCategoryInList(row.dataset.openCat);
     });
+    if (el.btnKpiOpenList) {
+      el.btnKpiOpenList.addEventListener('click', () => {
+        const c = typeof App.getSummaryCounts === 'function' ? App.getSummaryCounts() : null;
+        const targetFilter = c && c.learning > 0
+          ? 'learning'
+          : (c && c.mastered > 0 ? 'mastered' : 'all');
+        runtime.vocabFilter = targetFilter;
+        setActiveChip(el.vocabFilterStrip, '.chip', 'filter', targetFilter);
+        switchTab('list');
+      });
+    }
+    if (el.btnPracticeWeak) {
+      el.btnPracticeWeak.addEventListener('click', () => {
+        const ids = Array.isArray(runtime.weakIdsCache) ? runtime.weakIdsCache : [];
+        if (!ids.length) return;
+        openQuiz(null, { ids, label: 'Hay sai' });
+      });
+    }
+    if (el.catModeToggle) {
+      el.catModeToggle.addEventListener('click', (e) => {
+        const btn = e.target.closest('.cat-mode-btn');
+        if (!btn) return;
+        const nextMode = btn.dataset.catMode === 'active' ? 'active' : 'all';
+        if (runtime.progressCatMode === nextMode) return;
+        runtime.progressCatMode = nextMode;
+        if (typeof App.renderProgressCategories === 'function') App.renderProgressCategories();
+      });
+    }
 
     // Quiz controls
     el.btnExitQuiz.addEventListener('click', closeQuiz);
@@ -245,6 +286,58 @@
       handleOptionSelect(Number(btn.dataset.optId));
     });
     el.btnNextQuestion.addEventListener('click', handleNextQuestion);
+
+    // Thu gọn / mở rộng Feedback Sheet bằng chạm thanh kéo, tiêu đề (khi đang thu gọn) hoặc vuốt dọc
+    if (el.btnToggleFeedbackPeek) {
+      el.btnToggleFeedbackPeek.addEventListener('click', () => {
+        if (!runtime.answered) return;
+        const nextCollapsed = !el.feedbackSheet.classList.contains('is-collapsed');
+        if (typeof App.setFeedbackCollapsed === 'function') App.setFeedbackCollapsed(nextCollapsed);
+      });
+    }
+    const fbHeader = el.feedbackSheet.querySelector('.feedback-header');
+    if (fbHeader) {
+      fbHeader.addEventListener('click', () => {
+        if (!runtime.answered || !el.feedbackSheet.classList.contains('is-collapsed')) return;
+        if (typeof App.setFeedbackCollapsed === 'function') App.setFeedbackCollapsed(false);
+      });
+    }
+    let fbTouchStart = null;
+    el.feedbackSheet.addEventListener('touchstart', (e) => {
+      const t = e.touches && e.touches[0];
+      if (!t || !runtime.answered) { fbTouchStart = null; return; }
+      const isCollapsed = el.feedbackSheet.classList.contains('is-collapsed');
+      if (!isCollapsed && el.feedbackSheet.scrollTop > 0 && !e.target.closest('.feedback-handle-btn, .feedback-header')) {
+        fbTouchStart = null;
+        return;
+      }
+      fbTouchStart = { y: t.clientY, isCollapsed };
+    }, { passive: true });
+    el.feedbackSheet.addEventListener('touchend', (e) => {
+      if (!fbTouchStart) return;
+      const t = e.changedTouches && e.changedTouches[0];
+      const start = fbTouchStart;
+      fbTouchStart = null;
+      if (!t) return;
+      const dy = t.clientY - start.y;
+      if (!start.isCollapsed && dy > 44) {
+        if (typeof App.setFeedbackCollapsed === 'function') App.setFeedbackCollapsed(true);
+      } else if (start.isCollapsed && dy < -32) {
+        if (typeof App.setFeedbackCollapsed === 'function') App.setFeedbackCollapsed(false);
+      }
+    }, { passive: true });
+
+    // Đồng bộ lại padding đáy của vùng câu hỏi khi xoay màn hình / đổi kích thước cửa sổ
+    let resizePaddingTimer = null;
+    const onQuizResize = () => {
+      if (!runtime.quizOpen || !runtime.answered) return;
+      clearTimeout(resizePaddingTimer);
+      resizePaddingTimer = setTimeout(() => {
+        if (typeof App.syncQuizFeedbackPadding === 'function') App.syncQuizFeedbackPadding();
+      }, 120);
+    };
+    window.addEventListener('resize', onQuizResize, { passive: true });
+    window.addEventListener('orientationchange', onQuizResize, { passive: true });
 
     // Settings
     if (el.segScope) {
@@ -410,6 +503,10 @@
       runtime.activeWordIds.clear();
       runtime.savedWordsById.clear();
       runtime.sessionWordCounts.clear();
+      runtime.weakIdsCache = [];
+      runtime.expandedTiers.clear();
+      runtime.expandedTiersInitialized = false;
+      runtime.progressCatMode = 'all';
       runtime.prefetchedQ = null;
       invalidateMetricsCache();
       for (const slot of virtualPool) slot.renderedKey = '';

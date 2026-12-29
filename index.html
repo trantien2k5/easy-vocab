@@ -218,33 +218,67 @@
             </div>
           </header>
           <main class="view-scroll progress-content">
-            <div class="card progress-overview">
-              <div class="mini-kpi-grid">
-                <div class="mini-kpi">
-                  <span class="mini-kpi-num tabular" id="kpiTotalTurns">0</span>
-                  <span class="mini-kpi-label">Tổng lượt học</span>
+            <div class="progress-top-grid">
+              <!-- Hero Overview Card -->
+              <div class="card progress-hero-card">
+                <div class="prog-hero-top">
+                  <div class="prog-ring-wrap" aria-hidden="true">
+                    <svg class="prog-ring-svg" viewBox="0 0 112 112">
+                      <circle class="prog-ring-track" cx="56" cy="56" r="46" />
+                      <circle class="prog-ring-fill" id="kpiAccRing" cx="56" cy="56" r="46" stroke-dasharray="289.03" stroke-dashoffset="289.03" />
+                    </svg>
+                    <div class="prog-ring-center">
+                      <span class="prog-ring-val tabular" id="kpiAccuracy">—</span>
+                      <span class="prog-ring-lbl">Chính xác</span>
+                    </div>
+                  </div>
+                  <div class="prog-hero-meta">
+                    <button type="button" class="prog-seen-btn" id="btnKpiOpenList">
+                      <span class="prog-seen-label">Đã tiếp xúc</span>
+                      <span class="prog-seen-value-row">
+                        <span class="prog-seen-num tabular" id="kpiSeenCount">0 / 3.000</span>
+                        <span class="prog-seen-pct tabular" id="kpiSeenPct">0%</span>
+                      </span>
+                      <span class="prog-seen-bar">
+                        <span class="prog-seen-bar-fill" id="kpiSeenBar" style="transform:scale3d(0,1,1)"></span>
+                      </span>
+                    </button>
+                    <div class="prog-outcome-pills">
+                      <span class="outcome-pill outcome-ok tabular" id="kpiCorrectPill">0 đúng</span>
+                      <span class="outcome-pill outcome-bad tabular" id="kpiWrongPill">0 sai</span>
+                    </div>
+                  </div>
                 </div>
-                <div class="mini-kpi">
-                  <span class="mini-kpi-num tabular" id="kpiAccuracy">—</span>
-                  <span class="mini-kpi-label">Độ chính xác</span>
-                </div>
-                <div class="mini-kpi">
-                  <span class="mini-kpi-num tabular" id="kpiBestStreak">0</span>
-                  <span class="mini-kpi-label">Chuỗi cao nhất</span>
-                </div>
-                <div class="mini-kpi">
-                  <span class="mini-kpi-num tabular" id="kpiSeenCount">0/3000</span>
-                  <span class="mini-kpi-label">Đã tiếp xúc</span>
+
+                <div class="prog-kpi-strip">
+                  <div class="mini-kpi">
+                    <span class="mini-kpi-num tabular" id="kpiTotalTurns">0</span>
+                    <span class="mini-kpi-label">Tổng lượt</span>
+                  </div>
+                  <div class="mini-kpi">
+                    <span class="mini-kpi-num tabular" id="kpiBestStreak">0</span>
+                    <span class="mini-kpi-label">Chuỗi cao nhất</span>
+                  </div>
+                  <div class="mini-kpi">
+                    <span class="mini-kpi-num tabular" id="kpiDueCount">0</span>
+                    <span class="mini-kpi-label">Cần ôn</span>
+                  </div>
                 </div>
               </div>
 
-              <div class="stacked-bar-wrap">
-                <div class="stacked-bar progress-tier-bar" aria-label="Phân bổ 5 cấp độ thành thạo">
-                  <div class="seg seg-lv5" id="segLv5" style="width:0%"></div>
-                  <div class="seg seg-lv4" id="segLv4" style="width:0%"></div>
-                  <div class="seg seg-lv3" id="segLv3" style="width:0%"></div>
-                  <div class="seg seg-lv2" id="segLv2" style="width:0%"></div>
-                  <div class="seg seg-lv1" id="segLv1" style="width:0%"></div>
+              <!-- 6-Level Breakdown Card (includes Level 0 so math always adds up!) -->
+              <div class="card progress-levels-card">
+                <div class="prog-card-head">
+                  <span class="prog-card-title">Phân bổ mức độ</span>
+                  <span class="prog-card-meta tabular" id="progLevelsTotal">0 đã học</span>
+                </div>
+                <div class="stacked-bar progress-tier-bar" role="img" aria-label="Phân bổ mức độ ghi nhớ">
+                  <div class="seg seg-lv5" id="segLv5" style="flex-grow:0"></div>
+                  <div class="seg seg-lv4" id="segLv4" style="flex-grow:0"></div>
+                  <div class="seg seg-lv3" id="segLv3" style="flex-grow:0"></div>
+                  <div class="seg seg-lv2" id="segLv2" style="flex-grow:0"></div>
+                  <div class="seg seg-lv1" id="segLv1" style="flex-grow:0"></div>
+                  <div class="seg seg-lv0" id="segLv0" style="flex-grow:0"></div>
                 </div>
                 <div class="mastery-tier-list progress-tier-list">
                   <div class="mastery-tier-row">
@@ -277,37 +311,75 @@
                     <span class="tier-track"><span class="tier-fill seg-lv1" id="progBar1" style="transform:scale3d(0,1,1)"></span></span>
                     <b class="tier-count tabular" id="legLv1">0</b>
                   </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="section-heading">Hàng chờ ưu tiên tiếp theo</div>
-            <div class="card list-card" id="upcomingQueueList"></div>
-
-            <div class="section-heading">Cụm từ cần chú ý</div>
-            <div class="card list-card" id="weakWordsList"></div>
-
-            <div class="section-heading">Tiến độ theo 30 chủ đề</div>
-            <div class="card cat-progress-card" id="catProgressList"></div>
-
-            <div class="section-heading">Sao lưu</div>
-            <div class="card db-card">
-              <div class="db-top">
-                <div class="db-title-wrap">
-                  <span class="status-dot dot-green" id="dbStatusDot"></span>
-                  <div>
-                    <div class="db-title" id="dbEngineTitle">Dữ liệu đã lưu</div>
-                    <div class="db-sub tabular" id="dbStatsSub">Đang tải...</div>
+                  <div class="mastery-tier-row">
+                    <span class="tier-badge tier-badge-0">0</span>
+                    <span class="tier-name">Cần củng cố</span>
+                    <span class="tier-track"><span class="tier-fill seg-lv0" id="progBar0" style="transform:scale3d(0,1,1)"></span></span>
+                    <b class="tier-count tabular" id="legLv0">0</b>
                   </div>
                 </div>
               </div>
-              <div class="db-actions">
-                <button class="pill-btn db-btn" id="btnExportBackup" type="button">Xuất JSON</button>
-                <button class="pill-btn pill-btn-subtle db-btn" id="btnImportBackup" type="button">Nhập JSON</button>
+            </div>
+
+            <div class="progress-lists-grid">
+              <div class="prog-section-block">
+                <div class="section-heading-row">
+                  <div class="section-heading">Hàng chờ ưu tiên tiếp theo</div>
+                </div>
+                <div class="card list-card" id="upcomingQueueList"></div>
+              </div>
+
+              <div class="prog-section-block">
+                <div class="section-heading-row">
+                  <div class="section-heading">Cụm từ cần chú ý</div>
+                  <button type="button" class="section-action-btn" id="btnPracticeWeak" hidden>Luyện ngay</button>
+                </div>
+                <div class="card list-card" id="weakWordsList"></div>
               </div>
             </div>
 
-            <button class="btn-destructive-ghost" id="btnResetConfirm">
+            <div class="prog-section-block">
+              <div class="section-heading-row">
+                <div class="section-heading">Tiến độ theo 30 chủ đề</div>
+                <div class="cat-mode-toggle" id="catModeToggle" role="tablist" aria-label="Chế độ xem chủ đề">
+                  <button type="button" class="cat-mode-btn is-active" data-cat-mode="all" role="tab" aria-selected="true">Tất cả</button>
+                  <button type="button" class="cat-mode-btn" data-cat-mode="active" role="tab" aria-selected="false">Đang học</button>
+                </div>
+              </div>
+              <div class="cat-legend-row" aria-hidden="true">
+                <span class="cat-legend-item"><span class="cat-legend-dot is-mastered"></span>Thành thạo</span>
+                <span class="cat-legend-item"><span class="cat-legend-dot is-learning"></span>Đang học</span>
+              </div>
+              <div class="cat-progress-groups" id="catProgressList"></div>
+            </div>
+
+            <div class="prog-section-block">
+              <div class="section-heading">Sao lưu &amp; dữ liệu</div>
+              <div class="card db-card">
+                <div class="db-top">
+                  <div class="db-title-wrap">
+                    <span class="status-dot dot-green" id="dbStatusDot"></span>
+                    <div>
+                      <div class="db-title" id="dbEngineTitle">Dữ liệu đã lưu</div>
+                      <div class="db-sub tabular" id="dbStatsSub">Đang tải...</div>
+                    </div>
+                  </div>
+                </div>
+                <p class="db-note">Dữ liệu lưu trực tiếp trên thiết bị. Hãy xuất file JSON định kỳ để tránh mất tiến độ khi xóa bộ nhớ trình duyệt.</p>
+                <div class="db-actions">
+                  <button class="pill-btn db-btn" id="btnExportBackup" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Xuất JSON</span>
+                  </button>
+                  <button class="pill-btn pill-btn-subtle db-btn" id="btnImportBackup" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <span>Nhập JSON</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="btn-destructive-ghost" id="btnResetConfirm">
               Đặt lại tiến độ
             </button>
           </main>
@@ -340,7 +412,7 @@
                 <span class="word-status-chip" id="quizWordStatus">Chưa học</span>
                 <span class="cat-chip" id="quizCategory">Hội họp</span>
               </div>
-              <div class="mastery-dots" id="quizMasteryDots" title="Số lần đúng liên tiếp (5 lần = thành thạo)">
+              <div class="mastery-dots" id="quizMasteryDots" role="img" aria-label="Số lần đúng liên tiếp: 0 trên 5" title="Số lần đúng liên tiếp (5 lần = thành thạo)">
                 <span></span><span></span><span></span><span></span><span></span>
               </div>
             </div>
@@ -355,8 +427,9 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                 <span>Nghe</span>
               </button>
-              <button class="pill-btn pill-btn-subtle" id="btnSpeakSlow" type="button" title="Nghe chậm 0.76x">
-                <span>0.76x</span>
+              <button class="pill-btn pill-btn-subtle" id="btnSpeakSlow" type="button" title="Nghe chậm 0.76x" aria-label="Nghe chậm 0.76x">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+                <span><span class="slow-label-word">Chậm </span>0.76x</span>
               </button>
               <button class="pill-btn pill-btn-subtle" id="btnToggleHint" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
@@ -374,8 +447,10 @@
         </main>
 
         <!-- Slide-up Feedback Sheet -->
-        <div class="feedback-sheet" id="feedbackSheet" aria-live="polite">
-          <div class="feedback-handle"></div>
+        <div class="feedback-sheet" id="feedbackSheet" role="region" aria-label="Phản hồi đáp án" aria-live="polite">
+          <button type="button" class="feedback-handle-btn" id="btnToggleFeedbackPeek" aria-label="Thu gọn hoặc mở rộng phản hồi" aria-expanded="true">
+            <span class="feedback-handle" aria-hidden="true"></span>
+          </button>
           <div class="feedback-header">
             <div class="feedback-title-group">
               <div class="feedback-icon" id="feedbackIcon"></div>
@@ -385,21 +460,22 @@
           </div>
 
           <div class="feedback-detail">
-            <div class="feedback-phrase-row">
+            <p class="fb-user-choice" id="fbUserChoice" hidden></p>
+            <div class="feedback-phrase-row" id="fbPhraseRow">
               <div class="fb-title-col">
                 <span class="fb-phrase" id="fbPhrase">ahead of schedule</span>
                 <span class="fb-ipa" id="fbIpa">/əˈhed əv ˈskedʒuːl/</span>
               </div>
-              <button class="mini-audio-btn" id="btnSpeakFeedback" aria-label="Nghe cụm từ">
+              <button class="mini-audio-btn" id="btnSpeakFeedback" type="button" aria-label="Nghe cụm từ">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
               </button>
             </div>
             <p class="fb-meaning" id="fbMeaning">sớm hơn tiến độ dự kiến</p>
-            <p class="fb-meaning-en" id="fbMeaningEn">EN: earlier than originally planned</p>
+            <p class="fb-meaning-en" id="fbMeaningEn">earlier than originally planned</p>
             <div class="fb-example-box">
               <div class="fb-ex-row">
                 <p class="fb-example-en" id="fbExampleEn"></p>
-                <button class="mini-audio-btn mini-audio-sm" id="btnSpeakFbExample" aria-label="Nghe câu ví dụ" title="Nghe câu ví dụ">
+                <button class="mini-audio-btn mini-audio-sm" id="btnSpeakFbExample" type="button" aria-label="Nghe câu ví dụ" title="Nghe câu ví dụ">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                 </button>
               </div>
@@ -407,7 +483,7 @@
             </div>
           </div>
 
-          <button class="btn-continue" id="btnNextQuestion">
+          <button class="btn-continue" id="btnNextQuestion" type="button">
             <span>Tiếp tục</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </button>

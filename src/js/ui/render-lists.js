@@ -254,25 +254,209 @@
     el.dbStatsSub.textContent = `${stats.wordCount} cụm · ${stats.historyCount} lượt`;
   }
 
+  const ACC_RING_CIRCUMFERENCE = 2 * Math.PI * 46; // r = 46 -> ~289.03
+  const Q_CHEVRON_SVG = '<svg class="q-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
+  const TIER_CHEVRON_SVG = '<svg class="cat-tier-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+
+  function renderProgressCategories() {
+    const tiers = window.TOEIC_TIERS || {};
+    const manifestMap = window.TOEIC_MANIFEST_MAP || {};
+    const mode = runtime.progressCatMode === 'active' ? 'active' : 'all';
+
+    // Đồng bộ trạng thái nút chuyển Tất cả / Đang học
+    if (el.catModeToggle) {
+      el.catModeToggle.querySelectorAll('.cat-mode-btn').forEach((btn) => {
+        const active = btn.dataset.catMode === mode;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    }
+
+    const tierGroups = new Map();
+    const tierOrder = Object.keys(tiers);
+    for (const tk of tierOrder) {
+      tierGroups.set(tk, {
+        key: tk,
+        meta: tiers[tk],
+        cats: [],
+        mastered: 0,
+        learning: 0,
+        total: 0
+      });
+    }
+
+    for (const [key, meta] of Object.entries(CATEGORIES)) {
+      const tierKey = meta.tier && tierGroups.has(meta.tier) ? meta.tier : (tierOrder[0] || 'core');
+      if (!tierGroups.has(tierKey)) {
+        tierGroups.set(tierKey, {
+          key: tierKey,
+          meta: { label: 'Chủ đề', short: 'Chủ đề', color: '#007AFF' },
+          cats: [],
+          mastered: 0,
+          learning: 0,
+          total: 0
+        });
+      }
+      const group = CATEGORY_GROUPS.get(key) || [];
+      const manifestCount = manifestMap[key] ? manifestMap[key].count : 0;
+      const total = group.length || manifestCount || 1;
+      let mastered = 0;
+      let learning = 0;
+      for (const p of group) {
+        const w = App.state.words[p.id];
+        if (!w) continue;
+        if (w.level >= 5) mastered += 1;
+        else if (w.seen > 0) learning += 1;
+      }
+
+      const bucket = tierGroups.get(tierKey);
+      bucket.mastered += mastered;
+      bucket.learning += learning;
+      bucket.total += total;
+      if (mode === 'all' || mastered > 0 || learning > 0) {
+        bucket.cats.push({ key, meta, mastered, learning, total });
+      }
+    }
+
+    if (!runtime.expandedTiersInitialized) {
+      runtime.expandedTiers.clear();
+      let anyActive = false;
+      for (const bucket of tierGroups.values()) {
+        if (bucket.mastered > 0 || bucket.learning > 0) {
+          runtime.expandedTiers.add(bucket.key);
+          anyActive = true;
+        }
+      }
+      if (!anyActive && tierGroups.size > 0) {
+        runtime.expandedTiers.add(tierOrder[0] || 'core');
+      }
+      runtime.expandedTiersInitialized = true;
+    }
+
+    const visibleBuckets = [];
+    for (const bucket of tierGroups.values()) {
+      if (bucket.cats.length > 0) visibleBuckets.push(bucket);
+    }
+
+    if (visibleBuckets.length === 0) {
+      el.catProgressList.innerHTML = '<div class="cat-empty-card">Chưa có chủ đề nào đang học. Bấm <strong>Học ngay</strong> ở trang chủ để bắt đầu!</div>';
+      return;
+    }
+
+    el.catProgressList.innerHTML = visibleBuckets
+      .map((bucket) => {
+        const isExpanded = mode === 'active' || runtime.expandedTiers.has(bucket.key);
+        const safeTotal = Math.max(1, bucket.total);
+        const subParts = [`${bucket.cats.length} chủ đề`];
+        if (bucket.learning > 0) subParts.push(`${bucket.learning} đang học`);
+        if (bucket.mastered > 0) subParts.push(`${bucket.mastered} đã thạo`);
+
+        const rowsHtml = bucket.cats
+          .map(({ key, meta, mastered, learning, total }) => {
+            const valText = learning > 0
+              ? `${mastered}/${total} · ${learning} học`
+              : `${mastered}/${total}`;
+            return `
+              <button type="button" class="cat-prog-row" data-open-cat="${escapeHtml(key)}">
+                <div class="cat-prog-top">
+                  <span class="cat-prog-name">
+                    <span class="cat-prog-dot" style="background:${escapeHtml(meta.color)}"></span>
+                    <span class="cat-prog-title">${escapeHtml(meta.label)}</span>
+                  </span>
+                  <span class="cat-prog-val tabular">${valText}</span>
+                </div>
+                <div class="cat-prog-track">
+                  <div class="cat-prog-mastered" style="transform:scale3d(${mastered / total}, 1, 1)"></div>
+                  <div class="cat-prog-learning" style="transform:scale3d(${(mastered + learning) / total}, 1, 1)"></div>
+                </div>
+              </button>
+            `;
+          })
+          .join('');
+
+        const tierBadge = bucket.key !== 'core' && bucket.meta.short
+          ? `<span class="tier-pill tier-pill-${escapeHtml(bucket.key)}">${escapeHtml(bucket.meta.short)}</span>`
+          : '';
+        return `
+          <div class="cat-tier-card${isExpanded ? ' is-expanded' : ''}" data-tier-card="${escapeHtml(bucket.key)}">
+            <button type="button" class="cat-tier-header" data-toggle-tier="${escapeHtml(bucket.key)}" aria-expanded="${isExpanded ? 'true' : 'false'}">
+              <div class="cat-tier-top">
+                <span class="cat-tier-left">
+                  <span class="cat-tier-swatch" style="background:${escapeHtml(bucket.meta.color)}"></span>
+                  <span class="cat-tier-title-wrap">
+                    <span class="cat-tier-title">${escapeHtml(bucket.meta.label)}${tierBadge}</span>
+                    <span class="cat-tier-sub tabular" style="display:block">${escapeHtml(subParts.join(' · '))}</span>
+                  </span>
+                </span>
+                <span class="cat-tier-right">
+                  <span class="cat-tier-count tabular">${bucket.mastered.toLocaleString('vi-VN')}/${bucket.total.toLocaleString('vi-VN')}</span>
+                  ${TIER_CHEVRON_SVG}
+                </span>
+              </div>
+              <div class="cat-prog-track is-tier-track">
+                <div class="cat-prog-mastered" style="transform:scale3d(${bucket.mastered / safeTotal}, 1, 1)"></div>
+                <div class="cat-prog-learning" style="transform:scale3d(${(bucket.mastered + bucket.learning) / safeTotal}, 1, 1)"></div>
+              </div>
+            </button>
+            <div class="cat-tier-body"${isExpanded ? '' : ' hidden'}>
+              ${rowsHtml}
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
   function renderProgress() {
     const c = getSummaryCounts();
     const totalAns = App.state.totalCorrect + App.state.totalWrong;
-    const accText = totalAns > 0 ? `${Math.round((App.state.totalCorrect / totalAns) * 100)}%` : '—';
+    const accPct = totalAns > 0 ? Math.round((App.state.totalCorrect / totalAns) * 100) : null;
+    const accText = accPct !== null ? `${accPct}%` : '—';
 
     el.progressTurnPill.textContent = `Lượt ${App.state.turn}`;
-    el.kpiTotalTurns.textContent = App.state.turn;
+    el.kpiTotalTurns.textContent = App.state.turn.toLocaleString('vi-VN');
     el.kpiAccuracy.textContent = accText;
     el.kpiBestStreak.textContent = App.state.bestStreak;
-    el.kpiSeenCount.textContent = `${c.seen}/${c.total}`;
+    if (el.kpiDueCount) el.kpiDueCount.textContent = c.due;
+    el.kpiSeenCount.textContent = `${c.seen.toLocaleString('vi-VN')} / ${c.total.toLocaleString('vi-VN')}`;
 
+    if (el.kpiAccRing) {
+      const offset = accPct !== null ? ACC_RING_CIRCUMFERENCE * (1 - accPct / 100) : ACC_RING_CIRCUMFERENCE;
+      el.kpiAccRing.setAttribute('stroke-dashoffset', offset.toFixed(2));
+      el.kpiAccRing.classList.remove('is-high', 'is-mid', 'is-low');
+      if (accPct !== null) {
+        if (accPct >= 80) el.kpiAccRing.classList.add('is-high');
+        else if (accPct >= 50) el.kpiAccRing.classList.add('is-mid');
+        else el.kpiAccRing.classList.add('is-low');
+      }
+    }
+
+    if (el.kpiSeenPct) {
+      const rawPct = c.total > 0 ? (c.seen / c.total) * 100 : 0;
+      el.kpiSeenPct.textContent = c.seen === 0
+        ? '0%'
+        : (rawPct < 1 ? `${rawPct.toFixed(1).replace('.', ',')}%` : `${Math.round(rawPct)}%`);
+    }
+    if (el.kpiSeenBar) {
+      const ratio = c.total > 0 ? Math.min(1, c.seen / c.total) : 0;
+      el.kpiSeenBar.style.transform = `scale3d(${ratio}, 1, 1)`;
+    }
+    if (el.kpiCorrectPill) el.kpiCorrectPill.textContent = `${App.state.totalCorrect.toLocaleString('vi-VN')} đúng`;
+    if (el.kpiWrongPill) el.kpiWrongPill.textContent = `${App.state.totalWrong.toLocaleString('vi-VN')} sai`;
+    if (el.progLevelsTotal) el.progLevelsTotal.textContent = `${c.seen.toLocaleString('vi-VN')} đã học`;
+
+    // 6 cấp (0..5) — tổng luôn khớp tuyệt đối với "Đã tiếp xúc"
     const lv = c.levels;
-    const tierTotal = lv[1] + lv[2] + lv[3] + lv[4] + lv[5];
-    const denom = Math.max(1, tierTotal);
-    for (let i = 1; i <= 5; i++) {
+    const denom = Math.max(1, c.seen);
+    for (let i = 0; i <= 5; i++) {
       const ratio = lv[i] > 0 ? Math.max(0.04, lv[i] / denom) : 0;
-      el[`segLv${i}`].style.width = tierTotal > 0 ? `${(lv[i] / denom) * 100}%` : '0%';
-      el[`progBar${i}`].style.transform = `scale3d(${ratio}, 1, 1)`;
-      el[`legLv${i}`].textContent = lv[i];
+      const seg = el[`segLv${i}`];
+      if (seg) {
+        seg.style.flexGrow = String(lv[i]);
+        seg.hidden = lv[i] === 0;
+      }
+      if (el[`progBar${i}`]) el[`progBar${i}`].style.transform = `scale3d(${ratio}, 1, 1)`;
+      if (el[`legLv${i}`]) el[`legLv${i}`].textContent = lv[i];
     }
 
     // Upcoming Queue Preview
@@ -299,18 +483,23 @@
               <div class="vr-phrase">${escapeHtml(p.phrase)}</div>
               <div class="vr-meaning">${escapeHtml(subTxt)}</div>
             </div>
-            <span class="vr-badge ${badgeCls}">${badgeTxt}</span>
+            <span class="q-row-right">
+              <span class="vr-badge ${badgeCls}">${badgeTxt}</span>
+              ${Q_CHEVRON_SVG}
+            </span>
           </button>
         `;
       })
       .join('');
 
-    // Weak words list (1-pass Top-5 scan thay vì sort toàn bộ 3.000 từ)
+    // Weak words list (1-pass Top-5 display + collect full weakIdsCache for "Luyện ngay")
     const weakTop = [];
+    const weakIdsAll = [];
     for (let i = 0; i < PHRASES.length; i++) {
       const p = PHRASES[i];
       const wa = App.state.words[p.id];
       if (!wa || wa.wrong <= 0 || wa.seen <= 0) continue;
+      if (isWeakWord(wa)) weakIdsAll.push(p.id);
       const score = wa.recentErrors * 3 + (wa.wrong / wa.seen) * 4 - wa.level;
       if (weakTop.length === 5 && score <= weakTop[4].score) continue;
       let pos = weakTop.length;
@@ -327,9 +516,13 @@
       }
     }
     const weakList = weakTop.map((x) => x.p);
+    runtime.weakIdsCache = weakIdsAll.length > 0 ? weakIdsAll : weakList.map((p) => p.id);
+    if (el.btnPracticeWeak) {
+      el.btnPracticeWeak.hidden = runtime.weakIdsCache.length === 0;
+    }
 
     if (weakList.length === 0) {
-      el.weakWordsList.innerHTML = `<div class="q-empty">Chưa có cụm từ hay sai. Cứ bấm <strong>Học ngay</strong> để bắt đầu!</div>`;
+      el.weakWordsList.innerHTML = `<div class="q-empty">Chưa có cụm từ hay sai. Cứ bấm <strong>Học ngay</strong> ở trang chủ để bắt đầu!</div>`;
     } else {
       el.weakWordsList.innerHTML = weakList
         .map((p) => {
@@ -341,58 +534,20 @@
                 <div class="vr-phrase">${escapeHtml(p.phrase)}</div>
                 <div class="vr-meaning">${escapeHtml(p.meaning)}</div>
               </div>
-              <div class="vr-right">
-                <span class="vr-badge badge-due tabular">Sai ${w.wrong} lần</span>
-                <span class="vr-turn tabular">${acc}% đúng</span>
-              </div>
+              <span class="q-row-right">
+                <div class="vr-right">
+                  <span class="vr-badge badge-due tabular">Sai ${w.wrong} lần</span>
+                  <span class="vr-turn tabular">${acc}% đúng</span>
+                </div>
+                ${Q_CHEVRON_SVG}
+              </span>
             </button>
           `;
         })
         .join('');
     }
 
-    // Category Mastery Bars (30 chủ đề phân nhóm thông minh theo 5 trụ cột)
-    const tiers = window.TOEIC_TIERS || {};
-    const manifestMap = window.TOEIC_MANIFEST_MAP || {};
-    el.catProgressList.innerHTML = Object.entries(CATEGORIES)
-      .map(([key, meta]) => {
-        const group = CATEGORY_GROUPS.get(key) || [];
-        const manifestCount = manifestMap[key] ? manifestMap[key].count : 0;
-        const total = group.length || manifestCount || 1;
-        let mastered = 0;
-        let learning = 0;
-        for (const p of group) {
-          const w = App.state.words[p.id];
-          if (!w) continue;
-          if (w.level >= 5) mastered += 1;
-          else if (w.seen > 0) learning += 1;
-        }
-        const valText = learning > 0
-          ? `${mastered}/${total} · ${learning} học`
-          : `${mastered}/${total}`;
-        const tierInfo = meta.tier && meta.tier !== 'core' ? tiers[meta.tier] : null;
-        const tierBadge = tierInfo
-          ? `<span class="tier-pill tier-pill-${escapeHtml(meta.tier)}">${escapeHtml(tierInfo.short)}</span>`
-          : '';
-        return `
-          <button type="button" class="cat-prog-row" data-open-cat="${escapeHtml(key)}">
-            <div class="cat-prog-top">
-              <span class="cat-prog-name">
-                <span class="cat-prog-dot" style="background:${escapeHtml(meta.color)}"></span>
-                <span class="cat-prog-title">${escapeHtml(meta.label)}</span>
-                ${tierBadge}
-              </span>
-              <span class="cat-prog-val tabular">${valText}</span>
-            </div>
-            <div class="cat-prog-track">
-              <div class="cat-prog-mastered" style="transform:scale3d(${mastered / total}, 1, 1)"></div>
-              <div class="cat-prog-learning" style="transform:scale3d(${(mastered + learning) / total}, 1, 1)"></div>
-            </div>
-          </button>
-        `;
-      })
-      .join('');
-
+    renderProgressCategories();
     renderDbCard();
   }
 
@@ -404,6 +559,7 @@
     scheduleVirtualPaint,
     renderVocabList,
     renderDbCard,
+    renderProgressCategories,
     renderProgress
   });
 })();
