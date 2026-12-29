@@ -397,6 +397,7 @@
 
           <div class="quiz-topbar-center">
             <span class="quiz-focus-pill" id="quizFocusPill" hidden>Hay sai</span>
+            <span class="quiz-streak-pill tabular" id="quizStreakPill" hidden>Chuỗi 2</span>
           </div>
 
           <button class="icon-btn quiz-top-btn" id="btnQuizAudioToggle" aria-label="Bật tắt âm thanh">
@@ -411,6 +412,7 @@
               <div class="prompt-meta-left">
                 <span class="word-status-chip" id="quizWordStatus">Chưa học</span>
                 <span class="cat-chip" id="quizCategory">Hội họp</span>
+                <span class="pos-chip" id="quizPosChip" hidden>Động từ</span>
               </div>
               <div class="mastery-dots" id="quizMasteryDots" role="img" aria-label="Số lần đúng liên tiếp: 0 trên 5" title="Số lần đúng liên tiếp (5 lần = thành thạo)">
                 <span></span><span></span><span></span><span></span><span></span>
@@ -429,11 +431,11 @@
               </button>
               <button class="pill-btn pill-btn-subtle" id="btnSpeakSlow" type="button" title="Nghe chậm 0.76x" aria-label="Nghe chậm 0.76x">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
-                <span><span class="slow-label-word">Chậm </span>0.76x</span>
+                <span>Chậm</span>
               </button>
               <button class="pill-btn pill-btn-subtle" id="btnToggleHint" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
-                <span>Gợi ý</span>
+                <span>Ngữ cảnh</span>
               </button>
             </div>
 
@@ -442,7 +444,10 @@
             </div>
           </div>
 
-          <div class="options-grid" id="quizOptions" role="group" aria-label="Các lựa chọn đáp án"></div>
+          <div class="quiz-options-dock">
+            <div class="options-grid" id="quizOptions" role="group" aria-label="Các lựa chọn đáp án"></div>
+            <button type="button" class="btn-unknown-word" id="btnUnknownWord">Chưa biết · Xem nghĩa</button>
+          </div>
           <div class="quiz-spacer"></div>
         </main>
 
@@ -472,6 +477,7 @@
             </div>
             <p class="fb-meaning" id="fbMeaning">sớm hơn tiến độ dự kiến</p>
             <p class="fb-meaning-en" id="fbMeaningEn">earlier than originally planned</p>
+            <p class="fb-related" id="fbRelatedRow" hidden></p>
             <div class="fb-example-box">
               <div class="fb-ex-row">
                 <p class="fb-example-en" id="fbExampleEn"></p>

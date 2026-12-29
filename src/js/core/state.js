@@ -42,8 +42,28 @@
   const CATEGORY_GROUPS = new Map();
   const POS_GROUPS = new Map();
   const PHRASE_WORD_COUNT = new Map();
+  const PHRASE_CORE_TOKENS = new Map();
   const MEANING_NORM = new Map();
+  const MEANING_LEN = new Map();
   const BIDIR_EXCLUDE = new Map();
+
+  const TOKEN_STOPWORDS = new Set([
+    'with', 'from', 'into', 'onto', 'over', 'under', 'about', 'after', 'before',
+    'have', 'make', 'take', 'give', 'keep', 'get', 'come', 'that', 'this', 'your',
+    'more', 'very', 'some', 'than', 'then', 'when', 'will', 'been', 'being'
+  ]);
+
+  function extractCoreTokens(phrase) {
+    const out = [];
+    const parts = String(phrase || '').toLowerCase().split(/[^a-z0-9]+/);
+    for (let i = 0; i < parts.length; i++) {
+      const tok = parts[i];
+      if (tok.length >= 4 && !TOKEN_STOPWORDS.has(tok) && !out.includes(tok)) {
+        out.push(tok);
+      }
+    }
+    return out;
+  }
 
   for (const p of PHRASES) {
     if (!CATEGORY_GROUPS.has(p.category)) CATEGORY_GROUPS.set(p.category, []);
@@ -51,7 +71,10 @@
     if (!POS_GROUPS.has(p.pos)) POS_GROUPS.set(p.pos, []);
     POS_GROUPS.get(p.pos).push(p);
     PHRASE_WORD_COUNT.set(p.id, p.phrase.split(/\s+/).length);
-    MEANING_NORM.set(p.id, String(p.meaning || '').toLowerCase().trim());
+    PHRASE_CORE_TOKENS.set(p.id, extractCoreTokens(p.phrase));
+    const mNorm = String(p.meaning || '').toLowerCase().trim();
+    MEANING_NORM.set(p.id, mNorm);
+    MEANING_LEN.set(p.id, mNorm.length);
     if (Array.isArray(p.exclude) && p.exclude.length > 0) {
       if (!BIDIR_EXCLUDE.has(p.id)) BIDIR_EXCLUDE.set(p.id, new Set());
       for (const exId of p.exclude) {
@@ -344,10 +367,12 @@
     btnExitQuiz: $('btnExitQuiz'),
     btnQuizAudioToggle: $('btnQuizAudioToggle'),
     quizFocusPill: $('quizFocusPill'),
+    quizStreakPill: $('quizStreakPill'),
     quizBody: $('quizBody'),
     promptCard: $('promptCard'),
     quizWordStatus: $('quizWordStatus'),
     quizCategory: $('quizCategory'),
+    quizPosChip: $('quizPosChip'),
     quizMasteryDots: $('quizMasteryDots'),
     quizDirectionLabel: $('quizDirectionLabel'),
     quizPromptMain: $('quizPromptMain'),
@@ -359,6 +384,7 @@
     quizHintBox: $('quizHintBox'),
     quizHintText: $('quizHintText'),
     quizOptions: $('quizOptions'),
+    btnUnknownWord: $('btnUnknownWord'),
 
     // Feedback
     feedbackSheet: $('feedbackSheet'),
@@ -372,6 +398,7 @@
     fbIpa: $('fbIpa'),
     fbMeaning: $('fbMeaning'),
     fbMeaningEn: $('fbMeaningEn'),
+    fbRelatedRow: $('fbRelatedRow'),
     fbExampleEn: $('fbExampleEn'),
     fbExampleVi: $('fbExampleVi'),
     btnSpeakFeedback: $('btnSpeakFeedback'),
@@ -447,7 +474,10 @@
     CATEGORY_GROUPS,
     POS_GROUPS,
     PHRASE_WORD_COUNT,
+    PHRASE_CORE_TOKENS,
+    extractCoreTokens,
     MEANING_NORM,
+    MEANING_LEN,
     BIDIR_EXCLUDE,
     SEARCH_INDEX,
     foldSearchText,

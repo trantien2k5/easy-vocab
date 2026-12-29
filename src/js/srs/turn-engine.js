@@ -14,7 +14,9 @@
     CATEGORY_GROUPS,
     POS_GROUPS,
     PHRASE_WORD_COUNT,
+    PHRASE_CORE_TOKENS,
     MEANING_NORM,
+    MEANING_LEN,
     BIDIR_EXCLUDE,
     runtime,
     invalidateMetricsCache,
@@ -174,6 +176,8 @@ function applyTurnAnswer(phraseId, isCorrect, direction) {
   function buildQuestionOptions(target) {
     const excluded = BIDIR_EXCLUDE.get(target.id);
     const targetLen = PHRASE_WORD_COUNT.get(target.id) || 1;
+    const targetTokens = PHRASE_CORE_TOKENS ? PHRASE_CORE_TOKENS.get(target.id) : null;
+    const targetMeaningLen = MEANING_LEN ? (MEANING_LEN.get(target.id) || 0) : 0;
     const samePosPool = POS_GROUPS.get(target.pos);
     const sameCatPool = CATEGORY_GROUPS ? CATEGORY_GROUPS.get(target.category) : null;
     const targetMeaningNorm = MEANING_NORM.get(target.id) || '';
@@ -190,7 +194,25 @@ function applyTurnAnswer(phraseId, isCorrect, direction) {
       if (excluded && excluded.has(pid)) return;
       if (MEANING_NORM.get(pid) === targetMeaningNorm) return;
       const wc = PHRASE_WORD_COUNT.get(pid) || 1;
-      const score = baseScore + (Math.abs(wc - targetLen) <= 1 ? 2.6 : 0) + Math.random() * 2.8;
+      let score = baseScore + (Math.abs(wc - targetLen) <= 1 ? 2.0 : 0);
+      // Cân bằng độ dài nghĩa tiếng Việt để tránh lộ đáp án do quá dài / quá ngắn
+      if (MEANING_LEN && targetMeaningLen > 0) {
+        const lenDiff = Math.abs((MEANING_LEN.get(pid) || 0) - targetMeaningLen);
+        if (lenDiff <= 10) score += 2.0;
+        else if (lenDiff <= 18) score += 1.0;
+      }
+      // Ưu tiên phương án nhiễu chung từ cốt lõi (vd: cùng chứa "product") để buộc học cả cụm
+      if (targetTokens && targetTokens.length > 0 && PHRASE_CORE_TOKENS) {
+        const candTokens = PHRASE_CORE_TOKENS.get(pid);
+        if (candTokens && candTokens.length > 0) {
+          let shared = 0;
+          for (let t = 0; t < targetTokens.length; t++) {
+            if (candTokens.includes(targetTokens[t])) shared += 1;
+          }
+          if (shared > 0) score += Math.min(7, shared * 3.5);
+        }
+      }
+      score += Math.random() * 2.4;
       if (top.length < 3 || score > top[2].score) {
         insertTop3(top, p, score);
         if (top.length > 0) seen0 = top[0].p.id;
@@ -266,27 +288,33 @@ function applyTurnAnswer(phraseId, isCorrect, direction) {
     const pref = App.state.settings.direction;
     if (pref === 'en2vi' || pref === 'vi2en' || pref === 'cloze' || pref === 'listening') return pref;
 
-    // Chế độ Mặc định: tự chọn chiều hỏi theo cấp độ & kỹ năng yếu hơn (#8 vs #9)
+    // Chế độ Mặc định: tự chọn chiều hỏi theo cấp độ & kỹ năng yếu hơn (#8 vs #9), xen cả Nghe từ Cấp 2+
     if (wordState.level === 0) return 'en2vi';
     if (wordState.level === 4) return 'vi2en'; // Bắt buộc nhớ chủ động trước khi lên Cấp 5
 
     const { recWeak, actWeak, recSeen, actSeen } = getSkillWeakness(wordState);
+    const mixSeed = App.state.turn + wordState.seen;
     if (wordState.level <= 3) {
       if (actSeen > 0 && actWeak > recWeak + 0.12) return 'vi2en';
       if (recSeen > 0 && recWeak > actWeak + 0.12) {
-        return (App.state.turn + wordState.seen) % 2 === 0 ? 'cloze' : 'en2vi';
+        const m = mixSeed % 4;
+        if (m === 0 && wordState.level >= 2) return 'listening';
+        return m % 2 === 0 ? 'cloze' : 'en2vi';
       }
       if (wordState.level === 1) return 'en2vi';
-      if (wordState.level === 3) {
-        return (App.state.turn + wordState.seen) % 2 === 0 ? 'vi2en' : 'cloze';
+      if (wordState.level === 2) {
+        const m = mixSeed % 4;
+        return m === 0 ? 'listening' : (m === 1 ? 'cloze' : 'en2vi');
       }
-      return (App.state.turn + wordState.seen) % 2 === 0 ? 'cloze' : 'en2vi';
+      // Level 3: xoay vòng đủ 4 kỹ năng (Nghe / Điền từ / V→A)
+      const m = mixSeed % 4;
+      return m === 0 ? 'listening' : (m === 1 ? 'cloze' : 'vi2en');
     }
 
-    // Cấp 5 (ôn duy trì): ưu tiên kỹ năng yếu hơn, xoay vòng cả 3 dạng
+    // Cấp 5 (ôn duy trì): ưu tiên kỹ năng yếu hơn, xoay vòng cả 4 dạng (gồm Nghe)
     if (actWeak > recWeak + 0.12) return 'vi2en';
-    const mod = (App.state.turn + wordState.seen) % 3;
-    return mod === 0 ? 'cloze' : (mod === 1 ? 'vi2en' : 'en2vi');
+    const mod = mixSeed % 4;
+    return mod === 0 ? 'cloze' : (mod === 1 ? 'vi2en' : (mod === 2 ? 'listening' : 'en2vi'));
   }
 
 

@@ -14,7 +14,10 @@
     CATEGORY_GROUPS,
     POS_GROUPS,
     PHRASE_WORD_COUNT,
+    PHRASE_CORE_TOKENS,
+    extractCoreTokens,
     MEANING_NORM,
+    MEANING_LEN,
     BIDIR_EXCLUDE,
     SEARCH_INDEX,
     AudioEngine,
@@ -45,6 +48,20 @@
 
   function stripMarkers(example) {
     return String(example || '').replace(/\{\{(.+?)\}\}/g, '$1');
+  }
+
+  const POS_LABELS = {
+    verb: 'Động từ',
+    noun: 'Danh từ',
+    adj: 'Tính từ',
+    adv: 'Trạng từ',
+    prep: 'Cụm giới từ',
+    conj: 'Liên từ',
+    idiom: 'Thành ngữ'
+  };
+
+  function getPosLabel(pos) {
+    return POS_LABELS[pos] || '';
   }
 
   function getWordCategory(phrase) {
@@ -108,7 +125,12 @@
       if (!POS_GROUPS.has(p.pos)) POS_GROUPS.set(p.pos, []);
       POS_GROUPS.get(p.pos).push(p);
       PHRASE_WORD_COUNT.set(p.id, p.phrase.split(/\s+/).length);
-      MEANING_NORM.set(p.id, String(p.meaning || '').toLowerCase().trim());
+      if (PHRASE_CORE_TOKENS && typeof extractCoreTokens === 'function') {
+        PHRASE_CORE_TOKENS.set(p.id, extractCoreTokens(p.phrase));
+      }
+      const mNorm = String(p.meaning || '').toLowerCase().trim();
+      MEANING_NORM.set(p.id, mNorm);
+      if (MEANING_LEN) MEANING_LEN.set(p.id, mNorm.length);
       if (Array.isArray(p.exclude) && p.exclude.length > 0) {
         if (!BIDIR_EXCLUDE.has(p.id)) BIDIR_EXCLUDE.set(p.id, new Set());
         for (const exId of p.exclude) {
@@ -302,6 +324,7 @@
     formatExampleBlank,
     stripMarkers,
     getWordCategory,
+    getPosLabel,
     isWeakWord,
     getSummaryCounts,
     getWeakestCategory,

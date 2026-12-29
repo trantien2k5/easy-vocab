@@ -214,6 +214,35 @@
   line-height: 1.35;
 }
 
+.fb-related {
+  margin: -2px 0 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.fb-related-label {
+  font-weight: 600;
+  color: var(--text-tertiary);
+  margin-right: 4px;
+}
+
+.fb-related-chip {
+  display: inline-block;
+  margin: 1px 4px 1px 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.fb-user-choice.is-unknown {
+  color: var(--blue);
+  font-weight: 600;
+}
+
 .fb-example-box {
   padding-top: 8px;
   border-top: 0.5px solid var(--sep-strong);

@@ -285,6 +285,11 @@
       if (!btn || btn.disabled) return;
       handleOptionSelect(Number(btn.dataset.optId));
     });
+    if (el.btnUnknownWord) {
+      el.btnUnknownWord.addEventListener('click', () => {
+        if (typeof App.handleUnknownWord === 'function') App.handleUnknownWord();
+      });
+    }
     el.btnNextQuestion.addEventListener('click', handleNextQuestion);
 
     // Thu gọn / mở rộng Feedback Sheet bằng chạm thanh kéo, tiêu đề (khi đang thu gọn) hoặc vuốt dọc

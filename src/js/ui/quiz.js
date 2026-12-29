@@ -8,6 +8,7 @@
   const App = window.ToeicApp;
   const {
     PHRASE_MAP,
+    BIDIR_EXCLUDE,
     DB,
     AudioEngine,
     runtime,
@@ -24,6 +25,7 @@
     formatExampleBlank,
     stripMarkers,
     getWordCategory,
+    getPosLabel,
     getWordBadge,
     showToast,
     pickNextPhrase,
@@ -135,6 +137,43 @@
     }
   }
 
+  function syncQuizTopbarStreak() {
+    if (!el.quizStreakPill) return;
+    if (runtime.practicePoolIds) {
+      el.quizStreakPill.hidden = true;
+      return;
+    }
+    if (App.state.streak >= 2) {
+      el.quizStreakPill.textContent = `Chuỗi ${App.state.streak}`;
+      el.quizStreakPill.hidden = false;
+    } else {
+      el.quizStreakPill.hidden = true;
+    }
+  }
+
+  function renderFeedbackRelated(phraseId) {
+    if (!el.fbRelatedRow) return;
+    const exSet = BIDIR_EXCLUDE && BIDIR_EXCLUDE.get(phraseId);
+    if (!exSet || exSet.size === 0) {
+      el.fbRelatedRow.hidden = true;
+      return;
+    }
+    const items = [];
+    for (const exId of exSet) {
+      const rp = PHRASE_MAP.get(exId);
+      if (rp) items.push(rp);
+      if (items.length >= 2) break;
+    }
+    if (items.length === 0) {
+      el.fbRelatedRow.hidden = true;
+      return;
+    }
+    el.fbRelatedRow.innerHTML = `<span class="fb-related-label">Dễ nhầm:</span>${items
+      .map((rp) => `<span class="fb-related-chip">${escapeHtml(rp.phrase)}</span>`)
+      .join('')}`;
+    el.fbRelatedRow.hidden = false;
+  }
+
   function closeQuiz() {
     runtime.quizOpen = false;
     runtime.questionToken += 1;
@@ -143,8 +182,10 @@
     runtime.practiceLabel = '';
     runtime.prefetchedQ = null;
     el.quizFocusPill.hidden = true;
+    if (el.quizStreakPill) el.quizStreakPill.hidden = true;
     el.feedbackSheet.classList.remove('open', 'is-correct', 'is-wrong', 'is-compact-detail', 'is-collapsed');
     if (el.btnToggleFeedbackPeek) el.btnToggleFeedbackPeek.setAttribute('aria-expanded', 'true');
+    if (el.fbRelatedRow) el.fbRelatedRow.hidden = true;
     el.quizView.classList.remove('open', 'is-answered');
     el.quizView.setAttribute('aria-hidden', 'true');
     const isSubView = runtime.activeTab === 'list' || runtime.activeTab === 'progress';
@@ -182,16 +223,27 @@
     el.quizView.classList.remove('is-answered');
     el.feedbackSheet.classList.remove('open', 'is-correct', 'is-wrong', 'is-compact-detail', 'is-collapsed');
     if (el.btnToggleFeedbackPeek) el.btnToggleFeedbackPeek.setAttribute('aria-expanded', 'true');
-    if (el.fbUserChoice) el.fbUserChoice.hidden = true;
+    if (el.fbUserChoice) {
+      el.fbUserChoice.hidden = true;
+      el.fbUserChoice.classList.remove('is-unknown');
+    }
+    if (el.fbRelatedRow) el.fbRelatedRow.hidden = true;
+    if (el.btnUnknownWord) el.btnUnknownWord.disabled = false;
     el.quizBody.style.paddingBottom = '';
     el.quizBody.scrollTop = 0;
 
     maybePrefetchNextCategory();
+    syncQuizTopbarStreak();
 
     const badge = getWordBadge(w);
     el.quizWordStatus.textContent = badge.text;
     el.quizWordStatus.className = `word-status-chip ${badge.statusCls}`;
     el.quizCategory.textContent = getWordCategory(phrase).short;
+    if (el.quizPosChip) {
+      const posTxt = typeof getPosLabel === 'function' ? getPosLabel(phrase.pos) : '';
+      el.quizPosChip.textContent = posTxt;
+      el.quizPosChip.hidden = !posTxt;
+    }
 
     el.quizMasteryDots.setAttribute('aria-label', `Số lần đúng liên tiếp: ${w.level} trên 5`);
     el.quizMasteryDots.querySelectorAll('span').forEach((dot, i) => {
@@ -214,7 +266,7 @@
       el.quizPromptEnDef.hidden = true;
       el.btnSpeakPrompt.hidden = false;
       el.btnSpeakSlow.hidden = false;
-      el.btnToggleHint.querySelector('span').textContent = 'Gợi ý';
+      el.btnToggleHint.querySelector('span').textContent = 'Ngữ cảnh';
       el.quizHintText.innerHTML = formatExampleBlank(phrase.example);
     } else if (direction === 'en2vi') {
       el.quizDirectionLabel.textContent = 'Chọn nghĩa tiếng Việt';
@@ -224,7 +276,7 @@
       el.quizPromptEnDef.hidden = true;
       el.btnSpeakPrompt.hidden = false;
       el.btnSpeakSlow.hidden = false;
-      el.btnToggleHint.querySelector('span').textContent = 'Gợi ý';
+      el.btnToggleHint.querySelector('span').textContent = 'Ngữ cảnh';
       el.quizHintText.innerHTML = formatExampleBlank(phrase.example);
     } else if (direction === 'cloze') {
       el.quizDirectionLabel.textContent = 'Điền vào chỗ trống';
@@ -240,7 +292,7 @@
       }
       el.btnSpeakPrompt.hidden = true;
       el.btnSpeakSlow.hidden = true;
-      el.btnToggleHint.querySelector('span').textContent = 'Gợi ý dịch';
+      el.btnToggleHint.querySelector('span').textContent = 'Dịch nghĩa';
       el.quizHintText.textContent = phrase.exampleVi;
     } else {
       el.quizDirectionLabel.textContent = 'Chọn cụm tiếng Anh';
@@ -256,7 +308,7 @@
       }
       el.btnSpeakPrompt.hidden = true;
       el.btnSpeakSlow.hidden = true;
-      el.btnToggleHint.querySelector('span').textContent = 'Gợi ý';
+      el.btnToggleHint.querySelector('span').textContent = 'Ngữ cảnh';
       el.quizHintText.innerHTML = formatExampleBlank(phrase.example);
     }
     const autoHint = Boolean(App.state.settings.showGuides);
@@ -281,6 +333,7 @@
           <button class="option-btn" type="button" data-opt-id="${opt.id}">
             <span class="opt-key">${keys[idx]}</span>
             <span class="opt-label">${escapeHtml(text)}</span>
+            <span class="opt-shortcut" aria-hidden="true">${idx + 1}</span>
             <svg class="opt-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></svg>
           </button>
         `;
@@ -297,15 +350,22 @@
     }
   }
 
-  function handleOptionSelect(selectedId) {
+  function handleUnknownWord() {
+    if (runtime.answered || !runtime.currentQ) return;
+    handleOptionSelect(null, true);
+  }
+
+  function handleOptionSelect(selectedId, isUnknown = false) {
     if (runtime.answered || !runtime.currentQ) return;
     runtime.answered = true;
     clearQuizTimers();
 
     const { phrase, direction } = runtime.currentQ;
-    const isCorrect = selectedId === phrase.id;
+    const isCorrect = !isUnknown && selectedId === phrase.id;
     const result = applyTurnAnswer(phrase.id, isCorrect, direction);
     if (typeof App.recordDailyActivity === 'function') App.recordDailyActivity();
+    syncQuizTopbarStreak();
+    if (el.btnUnknownWord) el.btnUnknownWord.disabled = true;
 
     let selectedBtn = null;
     el.quizOptions.querySelectorAll('.option-btn').forEach((btn) => {
@@ -316,8 +376,8 @@
       if (id === phrase.id) {
         btn.classList.add('opt-correct');
         mark.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
-        if (isCorrect) selectedBtn = btn;
-      } else if (id === selectedId && !isCorrect) {
+        selectedBtn = btn;
+      } else if (!isUnknown && id === selectedId && !isCorrect) {
         btn.classList.add('opt-wrong');
         mark.innerHTML = '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>';
         selectedBtn = btn;
@@ -335,14 +395,14 @@
           launchConfetti();
           triggerHaptic('milestone');
         }
-      } else {
+      } else if (!isUnknown) {
         AudioEngine.playSfx('wrong', App.state.settings.sfx);
         triggerHaptic('wrong');
       }
 
       if (App.state.settings.autoSpeak) {
         const answerToken = runtime.questionToken;
-        if (direction === 'vi2en' || direction === 'cloze') {
+        if (direction === 'vi2en' || direction === 'cloze' || isUnknown) {
           feedbackSpeakTimer = setTimeout(() => {
             feedbackSpeakTimer = null;
             if (runtime.quizOpen && runtime.questionToken === answerToken && runtime.answered) {
@@ -362,7 +422,7 @@
 
     el.feedbackSheet.classList.remove('is-correct', 'is-wrong', 'is-compact-detail', 'is-collapsed');
     el.feedbackSheet.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
-    if (direction === 'en2vi') {
+    if (direction === 'en2vi' && !isUnknown) {
       el.feedbackSheet.classList.add('is-compact-detail');
     }
     if (el.btnToggleFeedbackPeek) el.btnToggleFeedbackPeek.setAttribute('aria-expanded', 'true');
@@ -372,7 +432,7 @@
 
     el.feedbackVerdict.textContent = isCorrect
       ? (result.graduated ? 'Đã thành thạo!' : 'Chính xác!')
-      : 'Chưa chính xác';
+      : (isUnknown ? 'Xem lại nghĩa cụm này' : 'Chưa chính xác');
 
     if (isCorrect && App.state.streak >= 2) {
       el.feedbackStreakPill.hidden = false;
@@ -382,7 +442,11 @@
     }
 
     if (el.fbUserChoice) {
-      if (!isCorrect && runtime.currentQ.options) {
+      el.fbUserChoice.classList.toggle('is-unknown', isUnknown);
+      if (isUnknown) {
+        el.fbUserChoice.textContent = 'Đã ghi nhận để học lại';
+        el.fbUserChoice.hidden = false;
+      } else if (!isCorrect && runtime.currentQ.options) {
         const wrongOpt = runtime.currentQ.options.find((o) => o.id === selectedId);
         const wrongText = wrongOpt
           ? ((direction === 'en2vi' || direction === 'listening') ? wrongOpt.meaning : wrongOpt.phrase)
@@ -403,6 +467,7 @@
     el.fbMeaning.textContent = phrase.meaning;
     el.fbMeaningEn.textContent = phrase.meaningEn || '';
     el.fbMeaningEn.hidden = !App.state.settings.showEnglishMeaning || !phrase.meaningEn;
+    renderFeedbackRelated(phrase.id);
     el.fbExampleEn.innerHTML = formatExampleHighlighted(phrase.example);
     el.fbExampleVi.textContent = phrase.exampleVi;
 
@@ -628,6 +693,7 @@
     closeQuiz,
     loadQuestion,
     handleOptionSelect,
+    handleUnknownWord,
     handleNextQuestion,
     setFeedbackCollapsed,
     syncQuizFeedbackPadding,
