@@ -256,7 +256,7 @@
       })
       .join('');
 
-    if ((direction === 'listening' || (direction === 'en2vi' && App.state.settings.autoSpeak)) && AudioEngine) {
+    if (((direction === 'listening' || direction === 'en2vi') && App.state.settings.autoSpeak) && AudioEngine) {
       promptSpeakTimer = setTimeout(() => {
         promptSpeakTimer = null;
         if (runtime.quizOpen && runtime.questionToken === qToken && !runtime.answered) {

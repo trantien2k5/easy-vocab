@@ -90,6 +90,15 @@
     // Settings sub-view navigation (Kho từ & Tiến độ tucked inside Cài đặt)
     if (el.btnSettingOpenList) {
       el.btnSettingOpenList.addEventListener('click', () => {
+        clearTimeout(runtime.searchTimer);
+        runtime.vocabFilter = 'all';
+        runtime.vocabCatFilter = 'all';
+        runtime.searchQuery = '';
+        el.vocabSearch.value = '';
+        el.btnClearSearch.hidden = true;
+        setActiveChip(el.vocabFilterStrip, '.chip', 'filter', 'all');
+        setActiveChip(el.vocabCatStrip, '.chip-cat', 'cat', 'all');
+        runtime.dirtyTabs.list = true;
         closeAllSheets();
         switchTab('list');
       });
@@ -190,10 +199,21 @@
     // Quiz controls
     el.btnExitQuiz.addEventListener('click', closeQuiz);
     el.btnQuizAudioToggle.addEventListener('click', () => {
-      App.state.settings.sfx = !App.state.settings.sfx;
+      const isCurrentlyOn = Boolean(App.state.settings.sfx || App.state.settings.autoSpeak);
+      const nextOn = !isCurrentlyOn;
+      App.state.settings.sfx = nextOn;
+      App.state.settings.autoSpeak = nextOn;
+      if (AudioEngine) {
+        if (nextOn) {
+          AudioEngine.unlock();
+          AudioEngine.playSfx('tap', true);
+        } else {
+          AudioEngine.stop();
+        }
+      }
       saveSettings();
       syncSettingsUI();
-      showToast(App.state.settings.sfx ? 'Đã bật âm thanh' : 'Đã tắt âm thanh');
+      showToast(nextOn ? 'Đã bật âm thanh & tự đọc' : 'Đã tắt âm thanh & tự đọc');
     });
     el.btnSpeakPrompt.addEventListener('click', () => {
       if (runtime.currentQ && AudioEngine) {
@@ -369,6 +389,7 @@
       const keepTheme = App.state.settings.theme;
       const keepVoiceAccent = App.state.settings.voiceAccent;
       const keepVoiceURI = App.state.settings.voiceURI;
+      const keepExamBank = DB ? await DB.getMeta('exam_bank') : null;
       if (DB) await DB.clearAll();
       App.state = {
         ...createDefaultProgress(),
@@ -378,20 +399,24 @@
       if (DB) {
         await DB.setMeta('progress', getProgressPayload());
         await DB.setMeta('settings', { ...App.state.settings });
+        if (keepExamBank && Array.isArray(keepExamBank.questions) && keepExamBank.questions.length > 0) {
+          await DB.setMeta('exam_bank', keepExamBank);
+        }
       }
       runtime.recentOutcomes = [];
       runtime.weakestCatKey = null;
       runtime.dailyStreak = { count: 0, best: 0, lastDate: '' };
-      if (typeof App.resetExamState === 'function') App.resetExamState(false);
+      if (typeof App.resetExamState === 'function') App.resetExamState(true);
       runtime.activeWordIds.clear();
       runtime.savedWordsById.clear();
       runtime.sessionWordCounts.clear();
       runtime.prefetchedQ = null;
       invalidateMetricsCache();
       for (const slot of virtualPool) slot.renderedKey = '';
+      if (typeof App.resetHomeBarsImmediate === 'function') App.resetHomeBarsImmediate();
       closeAllSheets();
       refreshAllVisibleViews();
-      showToast('Đã đặt lại toàn bộ dữ liệu học');
+      showToast('Đã đặt lại tiến độ học');
     });
 
     // Sheet backdrop & close

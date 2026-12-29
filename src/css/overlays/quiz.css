@@ -17,6 +17,8 @@
   visibility: hidden;
   will-change: transform;
   backface-visibility: hidden;
+  border-radius: inherit;
+  overflow: hidden;
   transition: transform 0.28s var(--ease-ios), visibility 0s linear 0.28s;
   contain: layout style paint;
 }
@@ -65,8 +67,18 @@
 }
 
 .icon-sound-off { display: none; }
+.sound-muted {
+  background: rgba(255, 59, 48, 0.12);
+  border-color: rgba(255, 59, 48, 0.25);
+  color: var(--red);
+}
+[data-theme="dark"] .sound-muted {
+  background: rgba(255, 69, 58, 0.18);
+  border-color: rgba(255, 69, 58, 0.34);
+  color: var(--red);
+}
 .sound-muted .icon-sound-on { display: none; }
-.sound-muted .icon-sound-off { display: block; color: var(--text-tertiary); }
+.sound-muted .icon-sound-off { display: block; color: var(--red); }
 
 .quiz-body {
   flex: 1;

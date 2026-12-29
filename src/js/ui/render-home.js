@@ -71,8 +71,13 @@ function setActiveChip(container, selector, dataKey, value) {
       cancelAnimationFrame(confettiRaf);
       confettiRaf = 0;
     }
-    const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true }) || canvas.getContext('2d');
-    if (!ctx) return;
+    canvas.hidden = false;
+    // KHÔNG dùng desynchronized: true — trên Chromium/Android PWA gây nền đen phủ toàn màn hình!
+    const ctx = canvas.getContext('2d', { alpha: true }) || canvas.getContext('2d');
+    if (!ctx) {
+      canvas.hidden = true;
+      return;
+    }
     const rect = el.appShell.getBoundingClientRect();
     const w = Math.max(1, rect.width);
     const h = Math.max(1, rect.height);
@@ -116,6 +121,8 @@ function setActiveChip(container, selector, dataKey, value) {
       lastTs = ts;
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, targetW, targetH);
       let alive = 0;
       for (let i = 0; i < particles.length; i++) {
@@ -142,6 +149,7 @@ function setActiveChip(container, selector, dataKey, value) {
         confettiRaf = 0;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, targetW, targetH);
+        canvas.hidden = true;
       }
     }
     confettiRaf = requestAnimationFrame(tick);
@@ -162,6 +170,24 @@ function setActiveChip(container, selector, dataKey, value) {
   let lastHomeStreakKey = '';
   let lastHomeStreakCount = -1;
   let lastHomeStreakHydrated = false;
+
+  function resetHomeBarsImmediate() {
+    for (let i = 1; i <= 5; i++) {
+      const bar = el[`hmBar${i}`];
+      if (!bar) continue;
+      bar.style.transition = 'none';
+      bar.style.transform = 'scale3d(1, 0, 1)';
+      lastHomeScales[i] = 0;
+      if (el[`hmCnt${i}`]) el[`hmCnt${i}`].textContent = '0';
+      lastHomeCounts[i] = 0;
+    }
+    requestAnimationFrame(() => {
+      for (let i = 1; i <= 5; i++) {
+        const bar = el[`hmBar${i}`];
+        if (bar) bar.style.transition = '';
+      }
+    });
+  }
 
   function renderHome() {
     const c = getSummaryCounts();
@@ -241,7 +267,10 @@ function syncSettingsUI() {
     el.chkShowEnMeaning.checked = !!App.state.settings.showEnglishMeaning;
     el.chkSlowSpeak.checked = !!App.state.settings.slowSpeak;
     if (el.chkShowGuides) el.chkShowGuides.checked = !!App.state.settings.showGuides;
-    el.btnQuizAudioToggle.classList.toggle('sound-muted', !App.state.settings.sfx);
+    const isMuted = !App.state.settings.sfx && !App.state.settings.autoSpeak;
+    el.btnQuizAudioToggle.classList.toggle('sound-muted', isMuted);
+    el.btnQuizAudioToggle.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
+    el.btnQuizAudioToggle.setAttribute('aria-label', isMuted ? 'Bật âm thanh' : 'Tắt âm thanh');
     if (el.settingProgressMeta) {
       el.settingProgressMeta.textContent = `Lượt ${App.state.turn}`;
     }
@@ -283,15 +312,24 @@ function syncSettingsUI() {
     if (tabName === 'home' && runtime.dirtyTabs.home) renderHome();
     if (tabName === 'exam' && typeof App.renderExamHome === 'function') App.renderExamHome();
     if (tabName === 'list') {
+      const repaintAfterLayout = () => {
+        requestAnimationFrame(() => {
+          if (runtime.activeTab !== 'list') return;
+          if (typeof App.syncVirtualMetrics === 'function') App.syncVirtualMetrics();
+          if (typeof App.paintVirtualWindow === 'function') App.paintVirtualWindow();
+        });
+      };
       if (window.ToeicLoader && !window.ToeicLoader.isAllLoaded()) {
         if (runtime.dirtyTabs.list) {
           App.renderVocabList();
           runtime.dirtyTabs.list = false;
         }
+        repaintAfterLayout();
         App.ensureAllCategories().finally(() => {
           if (runtime.activeTab === 'list') {
             App.renderVocabList();
             runtime.dirtyTabs.list = false;
+            repaintAfterLayout();
           } else {
             runtime.dirtyTabs.list = true;
           }
@@ -299,6 +337,9 @@ function syncSettingsUI() {
       } else if (runtime.dirtyTabs.list) {
         App.renderVocabList();
         runtime.dirtyTabs.list = false;
+        repaintAfterLayout();
+      } else {
+        repaintAfterLayout();
       }
     }
     if (tabName === 'progress') {
@@ -330,6 +371,7 @@ function syncSettingsUI() {
     launchConfetti,
     buildCategoryFilterChips,
     renderHome,
+    resetHomeBarsImmediate,
     syncSettingsUI,
     saveSettings,
     refreshAllVisibleViews,

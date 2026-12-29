@@ -216,11 +216,12 @@
     }
 
     if (filtered.length === 0) {
-      el.vocabResultMeta.textContent = '0 kết quả';
+      const stillLoading = Boolean(window.ToeicLoader && !window.ToeicLoader.isAllLoaded());
+      el.vocabResultMeta.textContent = stillLoading ? 'Đang tải kho từ...' : '0 kết quả';
       el.btnPracticeFiltered.hidden = true;
       el.vocabVirtualSpacer.style.height = '0px';
       el.vocabListContainer.hidden = true;
-      el.vocabEmptyState.hidden = false;
+      el.vocabEmptyState.hidden = stillLoading;
       for (const slot of virtualPool) {
         slot.btn.hidden = true;
         slot.renderedKey = '';

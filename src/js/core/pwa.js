@@ -253,7 +253,17 @@
   async function checkForUpdates(opts = {}) {
     const manual = Boolean(opts.manual);
     const autoApply = Boolean(opts.autoApply);
-    if (isApplying || isChecking) return;
+    if (isApplying) return;
+    if (isChecking) {
+      if (manual) showToast('Đang kiểm tra bản mới...');
+      return;
+    }
+
+    if (!swReg && 'serviceWorker' in navigator && navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === 'function') {
+      try {
+        swReg = (await navigator.serviceWorker.getRegistration()) || null;
+      } catch (_) {}
+    }
 
     if (!swReg) {
       if (manual) {
@@ -308,6 +318,7 @@
       }
 
       if (manual) {
+        if (!currentVersion) await syncActiveVersion(false);
         const shortVer = formatShortVersion(currentVersion);
         showToast(shortVer ? `Đang ở bản mới nhất (${shortVer})` : 'Đang ở bản mới nhất');
       }
@@ -339,7 +350,7 @@
       });
     }
 
-    window.addEventListener('load', async () => {
+    const bootRegister = async () => {
       try {
         swReg = await navigator.serviceWorker.register('./sw.js', {
           scope: './',
@@ -356,12 +367,23 @@
           trackInstallingWorker(worker);
         });
 
+        if (!swReg.active && navigator.serviceWorker.ready) {
+          const readyReg = await Promise.race([
+            navigator.serviceWorker.ready,
+            new Promise((resolve) => setTimeout(() => resolve(null), 2500))
+          ]);
+          if (readyReg) swReg = readyReg;
+        }
+
         await syncActiveVersion(true);
         lastAutoCheckAt = Date.now();
       } catch (_) {
         setVersionUI();
       }
-    });
+    };
+
+    if (document.readyState === 'complete') bootRegister();
+    else window.addEventListener('load', bootRegister, { once: true });
 
     // Khi mở lại PWA từ nền hoặc vừa có mạng lại -> tự kiểm tra bản mới (giới hạn mỗi 30s)
     document.addEventListener('visibilitychange', () => {

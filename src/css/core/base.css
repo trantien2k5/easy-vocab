@@ -189,24 +189,26 @@ button {
 .view {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translate3d(0, 10px, 0) scale3d(0.99, 0.99, 1);
-  transition: opacity 0.24s var(--ease-ios), transform 0.24s var(--ease-ios), visibility 0s linear 0.24s;
+  transform: translate3d(0, 6px, 0) scale3d(0.995, 0.995, 1);
+  transition: opacity 0.06s ease-out, transform 0.16s var(--ease-ios), visibility 0s linear 0.06s;
   background: var(--bg-app);
   contain: layout style paint;
   backface-visibility: hidden;
 }
 
 .view.view-active {
+  z-index: 2;
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
-  transition: opacity 0.24s var(--ease-ios), transform 0.24s var(--ease-ios), visibility 0s;
+  transition: opacity 0.12s ease-out, transform 0.18s var(--ease-ios), visibility 0s;
 }
 
 .view-scroll {
