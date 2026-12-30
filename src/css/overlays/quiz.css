@@ -686,32 +686,34 @@
     border-radius: 8px;
     font-size: 11.5px;
   }
+  #view-quiz .quiz-body::before {
+    display: none;
+  }
   #view-quiz .quiz-spacer {
     grid-column: 1 / -1;
     height: 8px;
   }
 }
 
-/* Màn hình dọc dài / tiêu chuẩn: đưa cụm đáp án xuống gần vùng ngón cái */
-@media (min-height: 700px) and (max-width: 519px) {
+/* Màn hình dọc dài / desktop cao: căn cụm câu hỏi + đáp án cân đối, không để trống ở giữa */
+@media (min-height: 700px) and (max-width: 519px),
+       (min-width: 520px) and (min-height: 720px) {
   #view-quiz .quiz-body {
-    padding-top: 10px;
+    gap: clamp(14px, 2.2dvh, 22px);
   }
-  #view-quiz .quiz-options-dock {
-    margin-top: auto;
+  #view-quiz .quiz-body::before {
+    content: "";
+    flex: 0.45 1 0;
+    min-height: 0;
   }
-  #view-quiz .quiz-spacer {
-    height: 6px;
-  }
-}
-
-/* Khung showcase desktop cao: giữ cân đối giữa Prompt & cụm đáp án */
-@media (min-width: 520px) and (min-height: 720px) {
-  #view-quiz .quiz-options-dock {
-    margin-top: auto;
+  #view-quiz .prompt-card {
+    padding-top: clamp(20px, 3.4dvh, 28px);
+    padding-bottom: clamp(18px, 3dvh, 26px);
   }
   #view-quiz .quiz-spacer {
-    height: 8px;
+    flex: 1 1 0;
+    height: auto;
+    min-height: 12px;
   }
 }
 
