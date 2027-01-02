@@ -43,7 +43,6 @@
   let feedbackSpeakTimer = null;
   let prefetchTimer = null;
   let prefetchIdleId = null;
-  let paddingTimer = null;
   const sheetCloseTimers = new WeakMap();
 
   function clearQuizTimers() {
@@ -62,10 +61,6 @@
     if (prefetchIdleId && typeof cancelIdleCallback === 'function') {
       cancelIdleCallback(prefetchIdleId);
       prefetchIdleId = null;
-    }
-    if (paddingTimer) {
-      clearTimeout(paddingTimer);
-      paddingTimer = null;
     }
   }
 
@@ -116,24 +111,6 @@
     el.feedbackSheet.classList.toggle('is-collapsed', isCollapsed);
     if (el.btnToggleFeedbackPeek) {
       el.btnToggleFeedbackPeek.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
-    }
-  }
-
-  function syncQuizFeedbackPadding(selectedBtn = null) {
-    if (!runtime.quizOpen || !runtime.answered) return;
-    const sheetH = el.feedbackSheet.offsetHeight;
-    if (sheetH > 0) {
-      el.quizBody.style.paddingBottom = `${Math.max(120, sheetH + 20)}px`;
-    }
-    if (selectedBtn && !el.feedbackSheet.classList.contains('is-collapsed')) {
-      const sheetTop = el.feedbackSheet.getBoundingClientRect().top;
-      const btnRect = selectedBtn.getBoundingClientRect();
-      if (btnRect.bottom > sheetTop - 8) {
-        const reduceMotion = typeof window.matchMedia === 'function'
-          && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const delta = btnRect.bottom - sheetTop + 14;
-        el.quizBody.scrollBy({ top: delta, behavior: reduceMotion ? 'auto' : 'smooth' });
-      }
     }
   }
 
@@ -229,7 +206,6 @@
     }
     if (el.fbRelatedRow) el.fbRelatedRow.hidden = true;
     if (el.btnUnknownWord) el.btnUnknownWord.disabled = false;
-    el.quizBody.style.paddingBottom = '';
     el.quizBody.scrollTop = 0;
 
     maybePrefetchNextCategory();
@@ -367,7 +343,6 @@
     syncQuizTopbarStreak();
     if (el.btnUnknownWord) el.btnUnknownWord.disabled = true;
 
-    let selectedBtn = null;
     el.quizOptions.querySelectorAll('.option-btn').forEach((btn) => {
       const id = Number(btn.dataset.optId);
       const mark = btn.querySelector('.opt-mark');
@@ -376,11 +351,9 @@
       if (id === phrase.id) {
         btn.classList.add('opt-correct');
         mark.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
-        selectedBtn = btn;
       } else if (!isUnknown && id === selectedId && !isCorrect) {
         btn.classList.add('opt-wrong');
         mark.innerHTML = '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>';
-        selectedBtn = btn;
       } else {
         btn.classList.add('opt-dimmed');
       }
@@ -472,14 +445,8 @@
     el.fbExampleVi.textContent = phrase.exampleVi;
 
     requestAnimationFrame(() => el.feedbackSheet.classList.add('open'));
-    // Trì hoãn đo chiều cao sheet, cập nhật paddingBottom & prefetch tới sau khi sheet trượt lên xong (0ms reflow trong animation 120Hz)
+    // Giữ nguyên vị trí câu hỏi & 4 đáp án khi feedback sheet trượt lên (sheet chỉ phủ lên phía trên).
     const pfToken = runtime.questionToken;
-    paddingTimer = setTimeout(() => {
-      paddingTimer = null;
-      if (runtime.quizOpen && runtime.questionToken === pfToken && runtime.answered) {
-        syncQuizFeedbackPadding(selectedBtn);
-      }
-    }, 300);
     prefetchTimer = setTimeout(() => {
       prefetchTimer = null;
       if (!runtime.quizOpen || runtime.questionToken !== pfToken || !runtime.answered || runtime.practicePoolIds) return;
@@ -696,7 +663,6 @@
     handleUnknownWord,
     handleNextQuestion,
     setFeedbackCollapsed,
-    syncQuizFeedbackPadding,
     openSheet,
     closeAllSheets,
     openPhraseDetail,

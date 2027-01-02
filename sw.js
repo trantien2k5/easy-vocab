@@ -6,7 +6,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'toeic1400-cache-v36';
+const CACHE_NAME = 'toeic1400-cache-v37';
 const AUDIO_CACHE_NAME = 'toeic-audio-v1';
 
 const PRECACHE_ASSETS = [

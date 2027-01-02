@@ -332,18 +332,6 @@
       }
     }, { passive: true });
 
-    // Đồng bộ lại padding đáy của vùng câu hỏi khi xoay màn hình / đổi kích thước cửa sổ
-    let resizePaddingTimer = null;
-    const onQuizResize = () => {
-      if (!runtime.quizOpen || !runtime.answered) return;
-      clearTimeout(resizePaddingTimer);
-      resizePaddingTimer = setTimeout(() => {
-        if (typeof App.syncQuizFeedbackPadding === 'function') App.syncQuizFeedbackPadding();
-      }, 120);
-    };
-    window.addEventListener('resize', onQuizResize, { passive: true });
-    window.addEventListener('orientationchange', onQuizResize, { passive: true });
-
     // Settings
     if (el.segScope) {
       el.segScope.addEventListener('click', (e) => {
